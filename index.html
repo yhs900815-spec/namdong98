@@ -42,7 +42,7 @@
     막아도 깎임: 필살기·장풍은 막아도 데미지의 1/4, 초필살기는 1/3이 깎임 (기본기는 안 깎임)<br>
     날리기 공격: 서서 <kbd>D</kbd>+<kbd>F</kbd> (기 소모 없음, 맞으면 멀리 날아감) · 점프 중 <kbd>D</kbd>+<kbd>F</kbd> = 공중 날리기 (KOF98 C+D식)<br>
     <h3>파워·MAX·콤보</h3>
-    파워 게이지가 차면 노란 스톡 구슬 1개 (최대 3개)<br>
+    파워 게이지가 차면 노란 스톡 구슬 1개 (최대 4개)<br>
     MAX 발동: <kbd>A</kbd>+<kbd>S</kbd>+<kbd>D</kbd> 동시 (스톡 1) · 약 10초 동안 초필살기 외 모든 공격 데미지 +25%, 더 멀리 밀어냄 (KOF98식)<br>
     MAX 중 초필살기 = <b>MAX 초필살기</b> (따로 된 긴 동작)<br>
     <b>모드</b> (선택 화면에서 ↑↓): 스토리 모드 = 오프닝 이야기 → 나머지 캐릭터 전원과 연속 대전(갈수록 강해짐, 지면 이어하기) → 보스 → 엔딩 · 연습 = 가만히 있는 상대 (Q로 막기·가끔 공격)<br>
@@ -1220,7 +1220,7 @@ function reset() {
   timer = roundTime() * 60; rState = roundNo === 1 ? 'intro' : 'ready'; rT = 0; rWinner = -1; lastSec = 99;
   p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0;
   setMove(p1, 'idle'); setMove(p2, 'idle');
-  if (!NET.on && gameMode === 'practice') p1.pstock = 3; else { p1.pstock = 1; p2.pstock = 1; }
+  if (!NET.on && gameMode === 'practice') p1.pstock = STOCK_MAX; else { p1.pstock = 1; p2.pstock = 1; }
   timerOn = !isPractice();   // 연습 모드: 시간 무한 (2026-12-20 사용자). 다른 모드는 60초 (T로 끄고 켜기는 그 판에서만)
   comboShow = null; counterShow = null; ctrFlash = 0;
   projs = []; sparks = []; fxs = []; trails = []; redFlash = 0; hitstop = 0; shake = 0; superFlash = 0; superOwner = null; frameN = 0; koTimer = 0;
@@ -1286,7 +1286,7 @@ function enterFrame0(p) {
   if (fr.gaugeUp) addGauge(p, fr.gaugeUp);
   if (fr.coin2) { p.coin2 = 1; say('줍줍! 다음 동전 굴리기 2개'); }
   if (fr.steal) {   // 김준환 오늘은 너가 쏜다: 상대 파워 스톡 1개(없으면 게이지 최대 50)를 가져옴
-    if (opp.pstock > 0) { opp.pstock--; if (p.pstock < 3) p.pstock++; say('지갑 털기! 파워 스톡 1개 빼앗음'); }
+    if (opp.pstock > 0) { opp.pstock--; if (p.pstock < STOCK_MAX) p.pstock++; say('지갑 털기! 파워 스톡 1개 빼앗음'); }
     else { const g = Math.min(opp.gauge || 0, 50); opp.gauge -= g; addGauge(p, g); say('지갑 털기! 게이지 빼앗음'); }
   }
   if (fr.pend) { projs = projs.filter(q => !(q.pend && q.owner === p)); projs.push({ k: 'fish', n: 2, per: 20, from: 1, pend: true, bx: opp.x, x: opp.x, y: -118, facing: p.facing, owner: p, life: 180, t: 0, d: 4, st: 18, r: 24 }); }
@@ -1516,7 +1516,7 @@ addEventListener('keydown', e => {
   if (k === 'q') { dummyMode = (dummyMode + 1) % 3; say('상대 모드: ' + ['0 서 있기', '1 막기', '2 가끔 공격'][dummyMode]); }
   if (k === 'w') { fxOn = !fxOn; say('타격 연출 ' + (fxOn ? '켜짐' : '꺼짐 (멈춤·흔들림·불꽃 없음)')); }
   if (k === 'e') { slow = !slow; say(slow ? '느리게 보기 (1/3 속도)' : '보통 속도'); }
-  if (k === 'g') { p1.pstock = 3; p1.gauge = 0; say('파워 스톡 3개로 채움'); }
+  if (k === 'g') { p1.pstock = STOCK_MAX; p1.gauge = 0; say('파워 스톡 ' + STOCK_MAX + '개로 채움'); }
   if (k === 'r') { wins = [0, 0]; roundNo = 1; reset(); say('처음부터'); }
   if (k === 'm') { soundOn = !soundOn; bgmOn = soundOn; if (soundOn) startBgm(); else stopBgm(); say('소리 ' + (soundOn ? '켜짐' : '꺼짐')); }
   if (k === 't') { timerOn = !timerOn; say('시간 제한 ' + (timerOn ? '켜짐 (60초)' : '꺼짐 (연습용)')); }
@@ -1771,12 +1771,13 @@ function match(seq, win) {
 }
 
 // ---------- 판정 ----------
-// 파워 게이지: 100이 차면 스톡 1개 (최대 3개). 초필·MAX 발동·가드 캔슬에 스톡 1개씩 씀
+const STOCK_MAX = 4;   // 2026-12-21 사용자: 3 -> 4
+// 파워 게이지: 100이 차면 스톡 1개 (최대 STOCK_MAX개). 초필·MAX 발동·가드 캔슬에 스톡 1개씩 씀
 function addGauge(p, v) {
-  if (p.pstock >= 3) { p.gauge = 0; return; }
+  if (p.pstock >= STOCK_MAX) { p.gauge = 0; return; }
   p.gauge += v;
-  while (p.gauge >= 100 && p.pstock < 3) { p.gauge -= 100; p.pstock++; if (p === p1) say('파워 스톡 ' + p.pstock + '개'); }
-  if (p.pstock >= 3) p.gauge = 0;
+  while (p.gauge >= 100 && p.pstock < STOCK_MAX) { p.gauge -= 100; p.pstock++; if (p === p1) say('파워 스톡 ' + p.pstock + '개'); }
+  if (p.pstock >= STOCK_MAX) p.gauge = 0;
 }
 // 데미지 배율: 모든 공격(기본기·필살기·초필·잡기)에 곱함. 1.0 -> 0.6으로 낮춰 한 판이 더 길게
 const DMG_RATE = 0.6;
@@ -3608,7 +3609,7 @@ function powerBar(p, side) {
   outlineText(max ? 'MAX' : 'POW', side === 0 ? x - 5 : x + w + 5, y + 7, 'italic bold 9px "Arial Black", Arial, sans-serif', max ? '#ff8a3a' : '#9fd8ff', '#000', 3);
   ctx.textAlign = 'left';
   // 스톡 보석
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < STOCK_MAX; i++) {
     const cx = side === 0 ? x + 8 + i * 13 : x + w - 8 - i * 13, cy = y - 9, on = i < (p.pstock || 0);
     ctx.beginPath(); ctx.moveTo(cx, cy - 5); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx, cy + 5); ctx.lineTo(cx - 5, cy); ctx.closePath();
     ctx.fillStyle = on ? grad(cx, cy - 5, cx, cy + 5, frameN % 40 < 20 ? ['#ffffff', '#ffe14a', '#d07a00'] : ['#fff6c0', '#ffc81a', '#b05a00']) : '#22232e';
