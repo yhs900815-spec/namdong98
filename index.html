@@ -47,6 +47,7 @@
     MAX 중 초필살기 = <b>MAX 초필살기</b> (따로 된 긴 동작)<br>
     <b>모드</b> (선택 화면에서 ↑↓): 스토리 모드 = 오프닝 이야기 → 나머지 캐릭터 전원과 연속 대전(갈수록 강해짐, 지면 이어하기) → 보스 → 엔딩 · 연습 = 가만히 있는 상대 (Q로 막기·가끔 공격)<br>
     <b>기절</b>: 짧은 시간에 많이 맞으면 별이 돌며 무방비, 버튼 연타로 빨리 풀림 · <b>가드 크러시</b>: 너무 많이 막으면(체력 막대 밑 파란 줄이 바닥나면) 가드가 깨져 휘청<br>
+    <b>공중 추가타</b>: 캐릭터마다 정해진 띄우기 기술(주로 대공기)이 맞으면 상대가 높이 뜸 → 바로 정해진 초필로 공중에서 한 번 더 (윤종희는 3단 연행, 김준환은 영수증 내려치기도 됨 · MAX 중 두 번 · 데미지 80%)<br>
     <b>카운터 히트</b>: 상대가 공격을 내미는 중에 맞히면 데미지 +25%, 더 멀리 밀림 ("COUNTER!!" 표시, KOF98식)<br>
     콤보: 약공격끼리 최대 3타 연결 → 기본기 맞히고 필살기·초필로 캔슬 · 점프 공격 → 착지 후 기본기<br>
     특수기 콤보: 붙어서 강손·강발 → 특수기(→+A 등) → 필살기 (특수기가 있는 캐릭터만)<br>
@@ -971,6 +972,24 @@ Object.assign(MOVES_JH, rekka([['rush_2', 'rush_1', 'rush_2'], ['rush_3', 'rush_
 Object.assign(MOVES_TY, rekka([['rush_2', 'rush_1', 'rush_2'], ['rush_3', 'rush_4', 'rush_2'], ['rush_5', 'rush_6', 'rush_8']], 0.68));   // 백태영: 잽 -> 내딛는 주먹 -> 어깨 들이받기
 Object.assign(MOVES_JW, rekka([['rush_2', 'rush_3', 'rush_1'], ['rush_6', 'rush_7', 'rush_5'], ['rush_4', 'rush_8', 'rush_1']], 0.8));   // 이진우: 내딛는 주먹 -> 주먹 -> 하이킥
 const rkTouched = p => Object.keys(p.hits || {}).length > 0;
+// ===== 공중 추가타 (2026-12-21 사용자: KOF98처럼 띄운 상대에게 추가타) =====
+// l: 띄우는 기술 (맞으면 상대가 높이 뜸) / f: 뜬 상대를 맞힐 수 있는 추가타 기술 (초필). 추가타는 한 번(MAX 중 두 번), 데미지 80%
+const JUG = {
+  pyo: { l: ['ladder'], f: ['r119', 'm119'] }, hyunwoo: { l: ['sp4'], f: ['daegi', 'daegiMax'] }, hyukjun: { l: ['sp3'], f: ['jaem', 'jaemMax'] },
+  hanminhee: { l: ['sp3'], f: ['ddeok', 'sangjang'] }, hongsaebyeol: { l: ['sp4'], f: ['yeoja', 'hunting'] }, kimjunhwan: { l: ['sp5'], f: ['slap', 'dureum', 'dureumMax'] },
+  jinwoo: { l: ['sp4'], f: ['gunggak', 'gunggakMax'] }, taeyoung: { l: ['sp3'], f: ['chukga', 'cake'] }, jonghee: { l: ['sp5'], f: ['rk1', 'rk2', 'rk3'] },
+  seongho: { l: ['sp5'], f: ['moneyrain', 'moneyrainMax'] }, jaewon: { l: ['sp4'], f: ['tuyak', 'tuyakMax'] } };
+const LAUNCH = () => [F('airhit_1', 6, { dx: -0.7, air: 46 }), F('airhit_2', 8, { dx: -0.7, air: 76 }), F('airhit_3', 8, { dx: -0.6, air: 86 }), F('airhit_3', 8, { dx: -0.6, air: 80 }),
+  F('airhit_4', 8, { dx: -0.5, air: 60 }), F('airhit_4', 6, { dx: -0.5, air: 34 }), F('airhit_8', 5, { dx: -0.4, air: 12 }), ...KNOCK_TAIL(4)];
+// 3단 돌진은 1~3단을 한 번으로 셈
+const jugKey = att => /^rk\d$/.test(att.move) ? 'rk' : att.mvF;
+const jugFollow = (p, m) => !!JUG[p.cid] && JUG[p.cid].f.some(n => m === n || m.startsWith(n));
+const jugOK = (att, def) => def.move === 'knock' && def.jugBy === att && (def.jugUntil || 0) >= frameN && vPos(def) > 6 && jugFollow(att, att.move) && ((def.jugLeft || 0) > 0 || def.jugMv === jugKey(att));
+function launchUp(att, def) {
+  setFrames(def, 'knock', LAUNCH(), false, 'idle'); def.knockMul = 1;
+  def.jugUntil = frameN + 60; def.jugBy = att; def.jugLeft = att.maxT > 0 ? 2 : 1; def.jugMv = null;
+  att.chainTo = { to: JUG[att.cid].f.filter(n => !/^rk[23]$/.test(n)), need: 'any', until: frameN + 45, from: att.move };   // 띄운 기술에서 바로 초필로 캔슬해 추가타
+}
 const rkNext = p => chainOn(p, 'rk3') && rkTouched(p) ? 'rk3' : chainOn(p, 'rk2') && rkTouched(p) ? 'rk2' : null;   // 앞 단이 맞거나 막혔을 때만 다음 단
 // 2026-12-21 사용자: 여자 찾기 대작전·MAX 헌팅 대실패 = 잡기 말고 때리는 초필, 김갑환처럼 앞으로 나가며 연타
 // 첫 타가 닿으면 상대는 맞는 모습(hitreact)으로 앞에 붙어 밀려나고, 연타하는 동안 홍새별이 앞으로 전진 (따귀 장마다 3px/틱)
@@ -1329,7 +1348,7 @@ function enterFrame0(p) {
   else if (fr.say) { if (!supSay) saidOnce.add(sayKey); p.sayB = { t: fr.say, n: 100 }; rec('말풍선 ' + (p === p1 ? 1 : 2) + 'P: ' + fr.say); }   // 2026-12-20 사용자: 기술 대사는 아래 글씨 대신 머리 위 말풍선
   // 홍새별 여자 찾기 대작전: 땅에 있는 상대 머리 위에 하트 조준 (점프·다운 중이면 조준 실패 -> 제자리에서 헛방)
   if (fr.heart) {
-    p.lockOn = !['knock', 'getup', 'carried', 'held', 'ko', 'roll'].includes(opp.move);   // 2026-12-21 사용자: 때리는 초필이라 점프 중인 상대도 노림
+    p.lockOn = !['knock', 'getup', 'carried', 'held', 'ko', 'roll'].includes(opp.move) || (opp.move === 'knock' && opp.jugBy === p && (opp.jugUntil || 0) >= frameN);   // 2026-12-21 사용자: 때리는 초필이라 점프 중인 상대도 노림
     fxs.push({ k: 'lheart', from: 1, n: 2, per: 8, t: 0, x: opp.x, facing: p.facing, y: GROUND - 150, center: true });
     if (p.lockOn) fxs.push({ k: 'lheart', from: 2, n: 1, per: 50, t: -16, x: opp.x, facing: p.facing, y: GROUND - 150, center: true });   // 달려가는 동안 조준 하트가 떠 있음
     if (!p.lockOn) say('…어디 갔지?');
@@ -1939,8 +1958,9 @@ function resolve(att, def, h, fromX) {
   try { return resolve0(att, def, h, fromX); } finally { dmgProj = false; }
 }
 function resolve0(att, def, h, fromX) {
-  if (def.move === 'ko' || def.move === 'knock' || def.move === 'carried' || def.move === 'getup') return;
-  const dfr = cur(def);
+  if (def.move === 'ko' || (def.move === 'knock' && !jugOK(att, def)) || def.move === 'carried' || def.move === 'getup') return;
+  const dfr = cur(def), jug = def.move === 'knock';
+  if (jug) { if (def.jugMv !== jugKey(att)) { def.jugLeft = (def.jugLeft || 0) - 1; def.jugMv = jugKey(att); } def.jugUntil = frameN + 30; }   // 같은 초필의 연타는 계속 맞음
   // 홍새별 비틀 스텝: 무적 동안 주먹·발이 들어오면 피하면서 붙잡아 받아침 (장풍은 그냥 지나감)
   if (dfr.dodge && !h.proj && !h.grabTo && att.move !== 'jump') { seizeInto(def, att, dfr.dodge); impact(def.x - def.facing * 10, GROUND - 80, 8, 3, 'block'); sfx('counter'); return; }
   if (dfr.inv) return false;   // 무적 프레임: 그냥 지나감
@@ -1979,13 +1999,13 @@ function resolve0(att, def, h, fromX) {
     return;
   }
   // 콤보 수와 데미지 보정 (3타째부터 1타마다 10%씩 줄고, 최소 50%)
-  att.combo = inHitstun(def) ? (att.combo || 0) + 1 : 1;
+  att.combo = (inHitstun(def) || jug) ? (att.combo || 0) + 1 : 1;
   if (att.combo === 1) att.comboDmg = 0;
   const scaleC = Math.max(0.5, 1 - 0.1 * Math.max(0, att.combo - 2));
   // 카운터 히트 (KOF98): 상대가 공격을 내미는 중(아직 공격 판정이 남아 있을 때)에 맞히면 데미지 +25%, 더 멀리 밀림
   const counter = att.combo === 1 && isAttacking(def);
   if (counter) { counterShow = { t: 50, side: att === p1 ? 0 : 1 }; ctrFlash = 4; sfx('counter'); }
-  const d = h.d * (h.sc ? att.scale : 1) * scaleC * (counter ? 1.25 : 1);
+  const d = h.d * (h.sc ? att.scale : 1) * scaleC * (counter ? 1.25 : 1) * (jug ? 0.8 : 1);
   att.comboDmg += dealt(att, d);
   if (att.combo >= 2) comboShow = { n: att.combo, dmg: att.comboDmg, t: 100, side: att === p1 ? 0 : 1 };
   const wasAir = def.air || def.y > 0;   // 공중에서 맞았나 (넘어뜨리는 공격이면 공중 회전 그림으로)
@@ -1997,7 +2017,9 @@ function resolve0(att, def, h, fromX) {
   // 기본기는 콤보가 길어질수록 경직이 2틱씩 줄어듦 -> 기본기만으로 무한히 잇는 것 방지
   const st = isNormal(att) ? Math.max(8, h.st + (lightAtk(att) ? LIGHT_ST : 0) - 2 * Math.max(0, att.combo - 2)) : h.st;
   if (def.move !== 'ko') {
-    if (h.kd) { if (wasAir) { setFrames(def, 'knock', KNOCK_AIR(), false, 'idle'); def.knockMul = 1; } else setMove(def, 'knock'); if (h.blow) def.knockMul = 2.2; }   // 날리기 공격: 2배 넘게 멀리 날아감
+    if (jug) { setFrames(def, 'knock', KNOCK_AIR(), false, 'idle'); def.knockMul = 0.6; }   // 공중 추가타: 공중에서 다시 맞고 떨어짐
+    else if (h.kd) { if (wasAir) { setFrames(def, 'knock', KNOCK_AIR(), false, 'idle'); def.knockMul = 1; } else setMove(def, 'knock'); if (h.blow) def.knockMul = 2.2;
+      if (JUG[att.cid] && JUG[att.cid].l.includes(att.move)) launchUp(att, def); }   // 날리기 공격: 2배 넘게 멀리 날아감
     else if (crouching(def)) setFrames(def, 'chit', HITSEQ(['crouchhit_1', 'crouchhit_2', 'crouchhit_3', 'crouchhit_4'], st, [0.35, 0.3, 0.2, 0.15]), false, 'crouch');
     else {
       // 맞는 모습 (2026-12-21 새 그림 hitface): 얼굴(1~4)·배(5~8)를 번갈아, 강공격은 크게 젖혀지는 장면을 길게
@@ -2058,6 +2080,7 @@ function vBand(att, hit, m) {
 }
 function vOk(att, def, hit, m) {
   if (def.move === 'carried' || def.move === 'held') return true;
+  if (jugOK(att, def)) return true;   // 공중 추가타: 정해진 추가타는 높이 상관없이 닿음
   const [lo, hi] = vBand(att, hit, m), D = vPos(def);
   return hi >= D && lo <= D + bodyH(def);
 }
