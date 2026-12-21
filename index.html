@@ -325,6 +325,8 @@ const MOVES = {
   chk: { normal: true, crouch: true, next: 'crouch', f: [F('crouchatk_5', 5), F('crouchatk_6', 8, { hit: { r: 90, d: 8, st: 16, low: true, kd: true } }), F('crouchatk_5', 10)] },
   // 도발 (H): 말버릇 말풍선 + 상대 파워 게이지 깎기 (KOF식). 끝까지 해야 깎이고, 하는 동안 무방비
   taunt: { f: [F('nearP_1', 6), F('nearP_3', 24), F('nearP_3', 24, { taunt: true }), F('nearP_4', 10)] },
+  winpose: { f: [F('maxburst_1', 20), F('maxburst_2', 24), F('nearP_3', 9999)] },   // 표 전용 승리 포즈: 있는 그림으로 (2026-12-21)
+  losepose: { f: [F('guardhit_4', 24), F('crouchhit_3', 30), F('getup_4', 9999)] },   // 표 전용 패배 포즈
   overhead: { f: [F('overhead_1', 5), F('overhead_2', 7), F('overhead_3', 6, { hit: { r: 62, d: 8, st: 16, oh: true } }), F('overhead_4', 10)] },
   slide: { f: [F('slide_1', 4, { dx: 2 }), F('slide_2', 5, { dx: 4 }), F('slide_3', 9, { dx: 3, hit: { r: 96, d: 8, st: 16, low: true, kd: true } }), F('slide_4', 10)] },
   // ---- 필살기: 12장(앞 6장 + 뒤 6장)으로 준비 -> 모으기 -> 여러 번 때리기 -> 마무리 동작까지 약 1.3~1.6초 ----
@@ -2591,9 +2593,9 @@ const FU = {
   seongho: { from: 'sp4', to: 'sp4b', need: 'touch', name: '반대쪽 롱다리 킥!', f: () => [F('sp4_2', 3, { dx: 5 }), F('sp4_3', 8, { dx: 4, hit: { r: 112, d: 3.5, st: 20, low: true, kd: true } }), F('sp4_4', 3, { dx: 2 }), F('sp4_5', 6), F('sp4_6', 11)] },
   // 2026-12-21 사용자: 나머지 3명도. 2타가 중단(앉아 막으면 맞음)
   hanminhee: { from: 'sp3', to: 'sp3b', need: 'touch', name: '도장 쾅!', f: () => [F('slap_2', 3, { dx: 3 }), F('slap_3', 3, { dx: 3 }), F('slap_4', 6, { dx: 2, hit: { r: 84, d: 3, st: 20, oh: true, kd: true, push: 5 } }), F('slap_5', 4), F('slap_6', 12)] },
-  jinwoo: { from: 'sp6', to: 'sp6b', need: 'touch', name: '키보드 내려찍기!', f: () => [F('gcounter_1', 3), F('gcounter_2', 3, { dx: 3, air: 10 }), F('gcounter_3', 6, { dx: 1, air: 4, hit: { r: 78, d: 3, st: 22, oh: true, kd: true, push: 5 } }), F('gcounter_4', 8), F('gcounter_5', 10)] },
-  jaewon: { from: 'sp5', to: 'sp5b', need: 'touch', name: '긴 팔 꿀밤!', f: () => [F('gcounter_1', 3), F('gcounter_2', 4, { dx: 6, air: 10 }), F('gcounter_3', 6, { dx: 3, air: 6, hit: { r: 96, d: 3.5, st: 20, oh: true, push: 4 } }), F('gcounter_4', 8), F('gcounter_5', 11)] },
-  taeyoung: { from: 'sp2', to: 'sp2c', need: 'touch', name: '꾸벅 인사 박치기!', f: () => [F('sp2_4', 3, { dx: 6 }), F('sp2_5', 6, { dx: 4, hit: { r: 62, d: 3.5, st: 22, kd: true } }), F('sp2_6', 3, { dx: 2 }), F('sp2_7', 6), F('sp2_8', 11)] },
+  jinwoo: { from: 'sp6', to: 'sp6b', need: 'touch', name: '키보드 내려찍기!', f: () => [F('throwA_3', 3), F('throwA_4', 3, { dx: 3, air: 10 }), F('throwA_5', 6, { dx: 1, air: 4, hit: { r: 78, d: 3, st: 22, oh: true, kd: true, push: 5 } }), F('nearP_3', 8), F('hpunch_3', 10)] },
+  jaewon: { from: 'sp5', to: 'sp5b', need: 'touch', name: '긴 팔 꿀밤!', f: () => [F('throwA_3', 3), F('throwA_4', 4, { dx: 6, air: 10 }), F('throwA_5', 6, { dx: 3, air: 6, hit: { r: 96, d: 3.5, st: 20, oh: true, push: 4 } }), F('nearP_3', 8), F('hpunch_3', 11)] },
+  taeyoung: { from: 'sp2', to: 'sp2c', need: 'touch', name: '꾸벅 인사 박치기!', f: () => [F('sp2_4', 3, { dx: 6 }), F('win_3', 6, { dx: 4, hit: { r: 62, d: 3.5, st: 22, kd: true } }), F('win_3', 3, { dx: 2 }), F('win_2', 6), F('win_1', 11)] },
 };
 for (const [cid, u] of Object.entries(FU)) {
   const mv = CHARS[cid].moves, src = mv[u.from].f;
@@ -2613,10 +2615,10 @@ addM2(MOVES_HSB, ['airsp', 'maxsup', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 
 // 2026-12-20 저녁: 나머지 7명 필살기·초필 사이 그림
 addM2(MOVES_HJ, ['maxsup', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2A', 'supA', 'supB']);
 // 특수기 (2026-12-21 사용자: 나머지 6명도). 새 그림 대신 가드 반격(중단)·앉아 강발(하단) 그림을 빌려 씀
-MOVES_KJH.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 5, { dx: 2, air: 10 }), F('gcounter_3', 5, { dx: 2, air: 6, hit: { r: 74, d: 5, st: 20, oh: true, push: 1 } }), F('gcounter_2', 4, { air: 4 }), F('gcounter_3', 5, { dx: 1, air: 0, hit: { r: 74, d: 5, st: 20, oh: true, push: 4 } }), F('gcounter_4', 7), F('gcounter_5', 7)] };
-MOVES_JW.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 4, { dx: 2, air: 10 }), F('gcounter_3', 4, { dx: 1, air: 6, hit: { r: 74, d: 3, st: 18, oh: true, push: 1 } }), F('gcounter_2', 3, { air: 4 }), F('gcounter_3', 4, { dx: 1, air: 2, hit: { r: 74, d: 3, st: 18, oh: true, push: 1 } }), F('gcounter_2', 3), F('gcounter_3', 5, { dx: 1, hit: { r: 74, d: 4, st: 20, oh: true, push: 4 } }), F('gcounter_4', 7), F('gcounter_5', 6)] };
-MOVES_JH.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 6, { dx: 2, air: 10 }), F('gcounter_3', 6, { dx: 2, air: 6, hit: { r: 74, d: 9, st: 20, oh: true, push: 4 } }), F('gcounter_4', 8, { air: 0 }), F('gcounter_5', 8)] };
-MOVES_JN.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 5, { dx: 2, air: 10 }), F('gcounter_3', 5, { dx: 2, air: 6, hit: { r: 74, d: 5, st: 20, oh: true, push: 1 } }), F('gcounter_2', 4, { air: 4 }), F('gcounter_3', 5, { dx: 1, air: 0, hit: { r: 74, d: 5, st: 20, oh: true, push: 4 } }), F('gcounter_4', 7), F('gcounter_5', 7)] };
+MOVES_KJH.slap = { f: [F('throwA_3', 5), F('throwA_4', 5, { dx: 2, air: 10 }), F('throwA_5', 5, { dx: 2, air: 6, hit: { r: 74, d: 5, st: 20, oh: true, push: 1 } }), F('throwA_4', 4, { air: 4 }), F('nearP_3', 5, { dx: 1, air: 0, hit: { r: 74, d: 5, st: 20, oh: true, push: 4 } }), F('nearP_3', 7), F('hpunch_3', 7)] };   // 그림: 가드반격 재사용 -> 머리 위로 들어 내려치기 (2026-12-21)
+MOVES_JW.slap = { f: [F('throwA_3', 5), F('throwA_4', 4, { dx: 2, air: 10 }), F('throwA_5', 4, { dx: 1, air: 6, hit: { r: 74, d: 3, st: 18, oh: true, push: 1 } }), F('throwA_4', 3, { air: 4 }), F('throwA_5', 4, { dx: 1, air: 2, hit: { r: 74, d: 3, st: 18, oh: true, push: 1 } }), F('throwA_4', 3), F('nearP_3', 5, { dx: 1, hit: { r: 74, d: 4, st: 20, oh: true, push: 4 } }), F('nearP_3', 7), F('hpunch_3', 6)] };
+MOVES_JH.slap = { f: [F('throwA_3', 5), F('throwA_4', 6, { dx: 2, air: 10 }), F('throwA_5', 6, { dx: 2, air: 6, hit: { r: 74, d: 9, st: 20, oh: true, push: 4 } }), F('nearP_3', 8, { air: 0 }), F('hpunch_3', 8)] };
+MOVES_JN.slap = { f: [F('throwA_3', 5), F('throwA_4', 5, { dx: 2, air: 10 }), F('throwA_5', 5, { dx: 2, air: 6, hit: { r: 74, d: 5, st: 20, oh: true, push: 1 } }), F('throwA_4', 4, { air: 4 }), F('nearP_3', 5, { dx: 1, air: 0, hit: { r: 74, d: 5, st: 20, oh: true, push: 4 } }), F('nearP_3', 7), F('hpunch_3', 7)] };
 MOVES_TY.slide = { f: [F('crouchatk_5', 4, { dx: 4 }), F('crouchatk_5', 4, { dx: 5 }), F('crouchatk_6', 8, { dx: 3, hit: { r: 96, d: 5, st: 20, low: true, push: 1 } }), F('nearK_1', 4), F('nearK_2', 6, { dx: 2, hit: { r: 76, d: 4, st: 18, push: 3 } }), F('nearK_3', 8)] };   // 2타: 미끄러져 걸고 일어나며 구두로 톡
 MOVES_SH.slide = { f: [F('crouchatk_5', 4, { dx: 4 }), F('crouchatk_5', 4, { dx: 5 }), F('crouchatk_6', 9, { dx: 3, hit: { r: 96, d: 8, st: 18, low: true, push: 3 } }), F('crouchatk_5', 10)] };
 addM2(MOVES_KJH, ['gulbi', 'maxsup', 'pend', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 'supA']);
