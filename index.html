@@ -2255,13 +2255,15 @@ function decideHSB(p, o) {
   }
   return normalOf(p, o, b, d, punch, near);
 }
-// 공중 초필 (2026-12-21 사용자: 홍새별 여자 찾기 대작전·MAX 헌팅 대실패를 점프 중에도). 암전 동안 그 높이에 떠 있다가 달려가기 전까지 내려앉음
+// 공중 초필 (2026-12-21 사용자: 홍새별 여자 찾기 대작전·MAX 헌팅 대실패를 점프 중에도, 김갑환 공중 봉황각처럼 공중에서 곧장 날아감)
+// 암전·두리번 동안 그 높이에 떠 있다가, 달려가는 구간에서 상대 쪽으로 한 직선(대각선 아래)으로 날아가 붙잡을 때 땅에 닿음
 function startAirSup(p, o, m) {
   const h = Math.max(0, Math.round(p.y || 0)); p.y = 0; p.vy = 0; p.air = false; p.atk = null; p.vx = 0;
   startMove(p, o, m);
-  const end = p.fr.findIndex(f => f.chase); if (end <= 0 || !h) return;
-  const T = p.fr.slice(0, end).reduce((a, f) => a + f.t, 0); let c = 0;
-  p.fr = p.fr.map((f, i) => { if (i >= end) return f; const a = Math.round(h * (1 - Math.pow(c / T, 2))); c += f.t; return Object.assign({}, f, { air: a }); });
+  const c0 = p.fr.findIndex(f => f.chase), g = p.fr.findIndex(f => f.hit); if (c0 <= 0 || g < c0 || !h) return;
+  // 내려오는 시간 = 상대 앞(56px)까지 날아가는 데 걸리는 시간 -> 높이와 가로 거리가 같이 줄어 한 직선이 됨
+  const D = Math.max(0, Math.abs(o.x - p.x) - 56), T = Math.max(4, Math.min(p.fr.slice(c0, g).reduce((a, f) => a + f.t, 0), Math.ceil(D / p.fr[c0].chase))); let c = 0;
+  p.fr = p.fr.map((f, i) => { if (i < c0) return Object.assign({}, f, { air: h }); if (i >= g) return f; const a = Math.max(0, h * (1 - c / T)); c += f.t; return Object.assign({}, f, { air: Math.round(a), airTo: Math.round(Math.max(0, h * (1 - c / T))) }); });
 }
 // 공중 필살기 (홍새별 하늘에서 여자 찾기): 점프 중 ↓↘→+발. 지금 높이에서 시작하도록 높이를 맞춤
 function startAirSp(p, o) {
@@ -2383,7 +2385,7 @@ const CHARS = {
       '계약 체결 (대공): ' + K('→ ↓ ↘') + '+손<br>윈윈 악수 (잡기, 내 파워 게이지만 크게 오름): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 서류철 내려치기가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+손 → 현금 살포, 또는 ' + K('← ↙ ↓ ↘ →') + ' 한 번 +손 → 윈윈 악수' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>다단계 투자설명회 (화살표 5발 + 보드 내려치기): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 먹튀: MAX 중 같은 커맨드 · 지폐 폭포로 상대를 덮고 가방 들고 도망갔다 돌아옴<br>떡상 떡락 (대공, 시작 무적, 공중 상대도 잡힘): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 상장 폐지: MAX 중 같은 커맨드' },
-  hongsaebyeol: { comic: true, wallJump: true, jumpFloat: { v: 1.0, g: 0.75 },   // 2026-12-21 사용자: 점프 더 높고 오래 (다른 캐릭보다 높이·체공 약 1.33배)
+  hongsaebyeol: { comic: true, wallJump: true, jumpFloat: { v: 1.08, g: 0.75 },   // 2026-12-21 사용자: 점프 높이 다른 캐릭의 1.5배 (체공 약 1.4배)
     m2: { airsp: 6, maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sp5: 8, sup2: 8, supA: 6, supB: 6 }, name: '홍새별', nick: '남동 술꾼', base: ROOT + '도트/hongsaebyeol/', counts: Object.assign({}, COUNTS_NEW, { slap: 6, airsp: 6, sup2: 8 }), fx: { bottle: 4, splash: 2, stars: 2, swirl: 2, foam: 2, zzz: 2, lheart: 4 }, moves: MOVES_HSB, decide: decideHSB, names: NAMES_HSB,
     // 2P: 검은 모자 -> 흰 모자는 어려워서 그대로, 보라 티 -> 짙은 빨강 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 250, h1: 300, smin: 0.25, to: 355, sMul: 1.0, vMul: 0.85 }]),
@@ -3424,7 +3426,7 @@ function drawFighter(p, o) {
   if (p.move === 'carried' && p.carry) { const c = p.carry, v = p.cs && p.cs.by === c.by ? p.cs : c; s = c.s; x = c.by.x + c.by.facing * v.dx; yOff = v.dy; }
   if (fr.turn) facing = -facing;   // 뒤돌아 달아나는 장면 (한민희 먹튀)
   if (fr.lift) yOff -= fr.lift;
-  if (fr.air != null) yOff = footOf(p.set, s) - 3 - fr.air;
+  if (fr.air != null) yOff = footOf(p.set, s) - 3 - (fr.airTo != null ? fr.air + (fr.airTo - fr.air) * Math.min(1, (p.tick || 0) / fr.t) : fr.air);   // airTo: 한 장 안에서 높이가 고르게 바뀜 (공중 초필 직선 비행)
   if (p.move === 'jump' || p.move === 'land') {
     if (p.move === 'jump') s = jumpSprite(p);
     yOff = footOf(p.set, s) - 3 - (p.y || 0);
