@@ -1273,9 +1273,11 @@ let timer = ROUND_TIME * 60, timerOn = true, rState = 'ready', rT = 0, wins = [0
 function reset() {
   saidOnce = new Set();   // 필살기 말풍선: 라운드마다 처음 한 번만
   timer = roundTime() * 60; rState = roundNo === 1 ? 'intro' : 'ready'; rT = 0; rWinner = -1; lastSec = 99;
+  const keepPow = roundNo > 1 && p1 && p2 && p1.cid === pick[0] && p2.cid === pick[1] ? [[p1.pstock, p1.gauge], [p2.pstock, p2.gauge]] : null;   // 2026-12-21 사용자: KOF98처럼 파워 스톡·게이지를 다음 라운드로 이어감
   p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0; warm2P(pick[1]);
   setMove(p1, 'idle'); setMove(p2, 'idle');
   if (!NET.on && gameMode === 'practice') p1.pstock = STOCK_MAX; else { p1.pstock = 1; p2.pstock = 1; }
+  if (keepPow && !isPractice()) [p1, p2].forEach((p, i) => { p.pstock = Math.max(0, Math.min(STOCK_MAX, keepPow[i][0] || 0)); p.gauge = keepPow[i][1] || 0; });   // 첫 라운드만 1개로 시작
   timerOn = !isPractice();   // 연습 모드: 시간 무한 (2026-12-20 사용자). 다른 모드는 60초 (T로 끄고 켜기는 그 판에서만)
   comboShow = null; counterShow = null; ctrFlash = 0;
   projs = []; sparks = []; fxs = []; trails = []; redFlash = 0; hitstop = 0; shake = 0; superFlash = 0; superOwner = null; frameN = 0; koTimer = 0;
