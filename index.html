@@ -760,10 +760,10 @@ const MOVES_JW = Object.assign(pickMoves(), {
         F('sp4_4', 4, { air: 30, hit: { r: 62, d: 4, st: 22 } }), F('sp4_5', 5, { air: 56, hit: { r: 62, d: 5, st: 24, kd: true } }), F('sp4_6', 6, { air: 62 }), F('sp4_7', 6, { air: 30 }), F('sp4_8', 10, { air: 0, thud: true })] },
   // 시어머니 잔소리 폭격: 손 버튼 빠르게 5번. 말풍선이 연달아 날아가 밀어냄. 계속 연타하면 길어짐
   sp5: { mash: 'p', f: [F('sp5_1', 3), F('sp5_2', 6, { spawn: BUBBLE, hit: { r: 96, d: 1.5, st: 14, push: 4, every: 6 } }), F('sp5_3', 6, { hit: { r: 96, d: 1.5, st: 14, push: 4, every: 6 } }),
-        F('sp5_4', 5), F('sp5_5', 6, { spawn: BUBBLE, hit: { r: 96, d: 1.5, st: 14, push: 4, every: 6 } }), F('sp5_6', 10, { say: '그거 아니라니까?!', hit: { r: 96, d: 2, st: 16, push: 6, every: 6 } }), F('sp5_1', 6)] },
+        F('sp5_4', 5), F('sp5_5', 6, { spawn: BUBBLE, hit: { r: 96, d: 1.5, st: 14, push: 4, every: 6 } }), F('sp5_6', 10, { say: '그거 아니라니까?!', hit: { r: 96, d: 2, st: 12, push: 6, every: 6 } }), F('sp5_1', 11)] },   // 2026-12-21: 끝나고 +7 -> -2 (같은 기술 반복 무한 콤보 막기)
   // 키보드 난타: 발 버튼 빠르게 5번. 키보드로 두드려 치는 연타. 계속 연타하면 길어짐
   sp6: { mash: 'k', f: [F('sp6_1', 3), F('sp6_2', 4, { hit: { r: 70, d: 3, st: 16, push: 1 } }), F('sp6_3', 4, { hit: { r: 70, d: 2, st: 16, push: 1 } }),
-        F('sp6_4', 14, { hit: { r: 70, d: 1.5, st: 16, push: 0.5, every: 4 } }), F('sp6_5', 6, { hit: { r: 74, d: 4, st: 20, push: 6 } }), F('sp6_6', 10)] },
+        F('sp6_4', 14, { hit: { r: 70, d: 1.5, st: 16, push: 0.5, every: 4 } }), F('sp6_5', 6, { hit: { r: 74, d: 4, st: 14, push: 6 } }), F('sp6_6', 10)] },   // 2026-12-21: 끝나고 +4 -> -2 (무한 콤보 막기)
   // 가까이 강손 = 키보드 휘두르기, 가까이 강발 = 무릎
   nhp: { normal: true, f: [F('nearP_1', 2), F('nearP_2', 4, { hit: { r: 62, d: 8, st: 18, push: 5 } }), F('nearP_3', 5), F('nearP_4', 6)] },
   nhk: { normal: true, f: [F('nearK_1', 2), F('nearK_2', 4, { hit: { r: 56, d: 9, st: 18, push: 4 } }), F('nearK_3', 5), F('nearK_4', 6)] },
@@ -971,7 +971,7 @@ function rekka(st, k) {   // k: 캐릭터 공격력 차이를 맞춰 3단 합이
   };
   return { rk1: mk(a, 0), rk2: mk(b, 1), rk3: mk(c, 2) };
 }
-Object.assign(MOVES_JH, rekka([['rush_2', 'rush_1', 'rush_2'], ['rush_3', 'rush_4', 'rush_5'], ['rush_6', 'rush_7', 'rush_8']], 1.33));   // 윤종희: 손바닥 밀기 -> 숙여 돌진 주먹 -> 몸 날려 들이받기
+Object.assign(MOVES_JH, rekka([['rush_2', 'punch_3', 'punch_2'], ['rush_8', 'hpunch_4', 'hpunch_3'], ['sp5_1', 'rush_7', 'rush_8']], 1.33));   // 윤종희: 왼손 치기 -> 오른손 치기 -> 박치기 (2026-12-21 사용자 요청)
 Object.assign(MOVES_TY, rekka([['rush_2', 'rush_1', 'rush_2'], ['rush_3', 'rush_4', 'rush_2'], ['rush_5', 'rush_6', 'rush_8']], 0.68));   // 백태영: 잽 -> 내딛는 주먹 -> 어깨 들이받기
 Object.assign(MOVES_JW, rekka([['rush_2', 'rush_3', 'rush_1'], ['rush_6', 'rush_7', 'rush_5'], ['rush_4', 'rush_8', 'rush_1']], 0.8));   // 이진우: 내딛는 주먹 -> 주먹 -> 하이킥
 const rkTouched = p => Object.keys(p.hits || {}).length > 0;
