@@ -2480,10 +2480,18 @@ for (const [id, tab0] of Object.entries(BASIC_M2)) {
   if (tab.idle && idle) c.moves.idle = Object.assign({}, idle, { f: idle.f.map(f => Object.assign({}, f, { t: /m2_/.test(f.s) ? 3 : 5 })) });
 }
 // 대기 동작 속도 맞추기 (2026-12-21 사용자: 박근표처럼 안 떨리게). 머리가 1초에 오르내리는 거리를 박근표(약 29px)에 맞춤: 잰 값 / 29 배로 느리게
-const IDLE_SLOW = { hyunwoo: 1.07, hyukjun: 1.79, hanminhee: 1.14, hongsaebyeol: 1.41, jinwoo: 1.48, taeyoung: 1.48, jonghee: 1.59, jaewon: 1.41, seongho: 1.28 };
+const IDLE_SLOW = { hyunwoo: 1.07, hanminhee: 1.14, hongsaebyeol: 1.41, jinwoo: 1.48, taeyoung: 1.48, jaewon: 1.41, seongho: 1.28 };   // 최혁준·윤종희는 아래 IDLE_PP 로
 for (const [id, k] of Object.entries(IDLE_SLOW)) {
   const c = CHARS[id], m = c && c.moves.idle; if (!m) continue;
   c.moves.idle = Object.assign({}, m, { f: m.f.map(f => Object.assign({}, f, { t: Math.max(1, Math.round(f.t * k)) })) });   // 복사본 (같이 쓰는 기본 대기 동작은 안 건드림)
+}
+// 최혁준·윤종희 대기 (2026-12-21 사용자: 부자연스러움): 그림 8장을 머리 높이 순서로 늘어놓고 앞뒤로 왕복(숨 쉬듯 한 방향으로 내려갔다 올라옴).
+// 가장 깊게 주저앉는 4번 그림은 뺌 (머리 흔들림 21->14px, 18->15px). 한 장 5틱이라 1.79·1.59배로 느리게 하던 것보다 덜 끊김
+const IDLE_PP = { hyukjun: [1, 8, 7, 2, 6, 3, 5], jonghee: [1, 8, 7, 2, 6, 3, 5] };
+for (const [id, seq] of Object.entries(IDLE_PP)) {
+  const c = CHARS[id]; if (!c || !c.moves.idle) continue;
+  const pp = seq.concat(seq.slice(1, -1).reverse());
+  c.moves.idle = Object.assign({}, c.moves.idle, { f: pp.map((n, i) => F('idle_' + n, i === 0 || i === seq.length - 1 ? 7 : 5)) });
 }
 // 맞기·쓰러짐 새 그림 (2026-12-21 사용자: 넣어줘): 얼굴·배 맞기(hitface), 앉아 맞기·막기(crouchhit), 쓰러짐(falldown), 일어나기(getup), 공중 회전(airhit) 8장씩
 const HITSETS = { hitface: 8, crouchhit: 8, falldown: 8, getup: 8, airhit: 8 };
