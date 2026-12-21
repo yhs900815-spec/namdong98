@@ -966,7 +966,7 @@ MOVES_HSB.slap.f[4].chain = [['sp5', 'sp4'], 'hit', 26];
 // 그림: 캐릭터마다 있던 연타 그림(rush) 8장 중 3장. [준비, 때림, 회복]
 function rekka(st, k) {   // k: 캐릭터 공격력 차이를 맞춰 3단 합이 약 14%가 되게
   const [a, b, c] = st, mk = ([w, h, r], i) => {
-    const last = i === 2, hit = last ? { r: 76, d: 7 * k, st: 26, oh: true, kd: true, push: 6 } : { r: 70, d: 4 * k, st: 24, push: 3 };
+    const last = i === 2, hit = last ? { r: 76, d: 7 * k, st: 26, oh: true, kd: true, push: 6 } : { r: 70, d: 4 * k, st: 16, bst: 17, push: 3 };   // 2026-12-21: st 24 -> 16 (1·2단만 반복하는 무한 콤보 막기. 맞혀도 -2라 다시 1단을 내면 막힘. 막힘 경직은 그대로 17)
     return { f: [F(w, last ? 5 : 4, { dx: 3 }, ), F(h, last ? 6 : 5, Object.assign({ dx: last ? 9 : 7, hit }, last ? {} : { chain: ['rk' + (i + 2), 'touch', 26] })), F(h, last ? 6 : 4, { dx: last ? 1 : 2 }), F(r, last ? 14 : 10)].map((f, k) => k === 0 && i === 0 ? Object.assign(f, { glint: true }) : f) };
   };
   return { rk1: mk(a, 0), rk2: mk(b, 1), rk3: mk(c, 2) };
@@ -1982,7 +1982,7 @@ function resolve0(att, def, h, fromX) {
     const supHit = h.proj ? !!h.sup : !!(MV(att)[att.move] && MV(att)[att.move].sup);
     if (!supHit) { def.guard -= (3 + h.d * 1.8) * (h.proj ? 0.6 : 1); def.guardCool = 60; }   // 2026-12-20 사용자: 초필을 막다가 중간에 가드가 깨져 맞음 -> 초필은 가드 게이지를 안 깎음(가드 크러시 없음, 깎이는 데미지만)
     if (def.guard <= 0) { guardCrush(att, def, h, dir); return; }
-    const bst = lightAtk(att) ? Math.max(2, Math.round(h.st * LIGHT_BLK) - LIGHT_BLKMINUS) : Math.round(h.st * 0.7);   // 약공격은 막기 경직 짧게 -> 막히면 손해
+    const bst = h.bst != null ? h.bst : lightAtk(att) ? Math.max(2, Math.round(h.st * LIGHT_BLK) - LIGHT_BLKMINUS) : Math.round(h.st * 0.7);   // 약공격은 막기 경직 짧게 -> 막히면 손해
     def.blkN = frameN - (def.blkF || -99) < 40 ? (def.blkN || 1) + 1 : 1; def.blkF = frameN;
     if (crouching(def) || (def.human && dirOf(def) === 1)) setFrames(def, 'cblock', HITSEQ(['crouchhit_6', 'crouchhit_7'], bst, [0.55, 0.45]), false, 'crouch');
     else setFrames(def, 'block', [F('guardhit_2', bst)]);
