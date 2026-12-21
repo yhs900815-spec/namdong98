@@ -49,6 +49,7 @@
     <b>기절</b>: 짧은 시간에 많이 맞으면 별이 돌며 무방비, 버튼 연타로 빨리 풀림 · <b>가드 크러시</b>: 너무 많이 막으면(체력 막대 밑 파란 줄이 바닥나면) 가드가 깨져 휘청<br>
     <b>카운터 히트</b>: 상대가 공격을 내미는 중에 맞히면 데미지 +25%, 더 멀리 밀림 ("COUNTER!!" 표시, KOF98식)<br>
     콤보: 약공격끼리 최대 3타 연결 → 기본기 맞히고 필살기·초필로 캔슬 · 점프 공격 → 착지 후 기본기<br>
+    특수기 콤보: 붙어서 강손·강발 → 특수기(→+A 등) → 필살기 (특수기가 있는 캐릭터만)<br>
     (약공격만 계속 누르면 3타 뒤 상대가 밀려나며 끊깁니다 — KOF98식)<br>
     <h3>테스트용 키</h3>
     <kbd>Q</kbd> 상대 모드 (0 서 있기 / 1 막기 / 2 가끔 공격)<br>
@@ -1964,6 +1965,7 @@ function resolve0(att, def, h, fromX) {
   }
   pushBack(att, def, h, dir, false, counter);
   if (MV(att)[att.move] && MV(att)[att.move].normal) { att.canCancel = true; att.blkC = false; }
+  if (att.cmdLink) { att.canCancel = true; att.blkC = false; }   // 근접 강 -> 특수기로 이어 넣은 특수기가 맞으면 필살기로 캔슬 (2026-12-21)
   // 히트스톱: 영상 측정으로 강공격이 약 8프레임 -> 약 6, 강 8~9, 최대 11
   const supHit = MV(att)[att.move] && MV(att)[att.move].sup;
   // 불꽃 크기: 초필 연타 중간 타는 작은 불꽃, 마지막(다운) 타만 큰 폭발 -> 캐릭터 움직임이 가려지지 않게
@@ -2659,7 +2661,9 @@ function extendStun(o, need) {
   for (let i = o.fi + 1; i < o.fr.length; i++) rem += o.fr[i].t;
   if (rem < need) o.fr[o.fr.length - 1].t += need - rem;
 }
+const CMD_NORMALS = ['overhead', 'slide', 'slap', 'stomp'], NEAR_HEAVY = ['nhp', 'nhk'];   // 특수기 / 근접 강손·강발
 function startMove(p, o, m) {
+  p.cmdLink = false;
   p.strong = !!btnBuf && (btnBuf.b === 'c' || btnBuf.b === 'v');   // 강손·강발로 쓴 기술인지 (장풍 속도 등)
   if ((p.canCancel || p.chained) && !MV(p)[m].normal && !MV(p)[m].sup && inHitstun(o)) {
     const ft = firstHitTicks(p, o, m);
@@ -2753,12 +2757,19 @@ function control(p1, p2, fight) {
     if (chainOK && m && ([].concat(ch.to).includes(m) || (MV(p1)[m] && MV(p1)[m].sup))) { p1.chainTo = null; p1.chained = true; startMove(p1, p2, m); p1.chained = false; }   // 이어 넣기: 정해진 기술들 + 초필살기 (2026-12-20)
     else {
     // 캔슬 규칙: 기본기가 맞거나 막히면 → 필살기·초필살기로 캔슬. 약공격끼리는 연결(체인) 가능
-    const NORMALS = ['lp', 'hp', 'lk', 'hk', 'clp', 'clk', 'chp', 'chk'], LIGHT = ['lp', 'lk', 'clp', 'clk'];
+    const NORMALS = ['lp', 'hp', 'lk', 'hk', 'clp', 'clk', 'chp', 'chk', 'nhp', 'nhk', 'blow'], LIGHT = ['lp', 'lk', 'clp', 'clk'];
     // 약공격 체인은 KOF98처럼 2번까지(약공격 3타). 그 뒤는 필살기로 캔슬해야 함
     if (actionable(p1)) p1.chainN = 0;
     const isChain = p1.canCancel && !p1.blkC && LIGHT.includes(p1.move) && LIGHT.includes(m);
-    const okCancel = p1.canCancel && m && (!NORMALS.includes(m) || (isChain && (p1.chainN || 0) < 2));
-    if (m && (actionable(p1) || okCancel)) { if (!actionable(p1) && isChain) p1.chainN = (p1.chainN || 0) + 1; startMove(p1, p2, m); }
+    // 특수기(→+A 등)는 근접 강손·강발에서만 이어 넣기 -> 특수기가 맞으면 필살기로 캔슬 (KOF98: 근접 C -> 특수기 -> 필살기, 2026-12-21 사용자)
+    const isCmd = CMD_NORMALS.includes(m), cmdLink = isCmd && p1.canCancel && NEAR_HEAVY.includes(p1.move);
+    const okCancel = p1.canCancel && m && (isCmd ? cmdLink : (!NORMALS.includes(m) || (isChain && (p1.chainN || 0) < 2)));
+    if (m && (actionable(p1) || okCancel)) {
+      if (!actionable(p1) && isChain) p1.chainN = (p1.chainN || 0) + 1;
+      const linkHit = cmdLink && !p1.blkC && inHitstun(p2);
+      startMove(p1, p2, m);
+      if (linkHit) { p1.cmdLink = true; const ft = firstHitTicks(p1, p2, m); if (ft != null) extendStun(p2, ft + 3); }   // 특수기 첫 타가 닿을 때까지 경직 늘림
+    }
     }
   }
   if (actionable(p1)) {
