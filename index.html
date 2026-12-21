@@ -877,7 +877,7 @@ const MOVES_JN = Object.assign(pickMoves(), {
   // 혈당 스파이크: →↓↘+손. 사탕을 깨물고 솟아오르는 대공 (시작 무적). 혈당 +25
   sp4: { f: [F('sp4_1', 2, { inv: true, glint: true, air: 0, sugar: 25 }), F('sp4_2', 2, { inv: true, air: 0 }), F('sp4_3', 2, { inv: true, air: 0 }), F('sp4_4', 4, { inv: true, air: 18, hit: { r: 62, d: 6, st: 22 } }),
         F('sp4_5', 5, { air: 52, hit: { r: 62, d: 5, st: 24, kd: true } }), F('sp4_6', 6, { air: 60 }), F('sp4_7', 6, { air: 26 }), F('sp4_8', 10, { air: 0, thud: true })] },
-  // 긴 팔 견제: ←↙↓↘→+손. 서류철을 멀리 휘두름 (약 120px)
+  // 긴 팔 견제: ↓↘→+손. 서류철을 멀리 휘두름 (약 120px)
   sp5: { f: [F('sp5_1', 4), F('sp5_2', 5), F('sp5_3', 6, { hit: { r: 124, d: 7, st: 20, push: 6 } }), F('sp5_4', 6), F('sp5_5', 8), F('sp5_6', 6)] },
   // 혈당이 바닥나면 저절로: 휘청 -> 사탕 (맞으면 그대로 맞음)
   candy: { f: [F('candy_1', 14, { say: '나 눈 앞이 잘 안 보여..' }), F('candy_2', 14, { fx: ['swirl', 2, 8, 0, -120, true] }), F('candy_3', 10), F('candy_4', 10), F('candy_5', 10, { fx: ['candy', 2, 5, 14, -96, true] }), F('candy_6', 10, { sugar: 40 })] },
@@ -1824,7 +1824,7 @@ const DIAG = [1, 3, 7, 9];
 // MAX(기 터뜨리기) 유지 시간: 1200틱 = 20초 (2026-12-20 사용자: 'KOF98과 같게'. 나무위키 MAX 모드 문서의 97·98 직접 모아 발동 20카운트 기준. 어드밴스드 모드 정확한 수치는 확인 안 됨)
 const MAXDUR = 1200;
 const HC2F = [4, 1, 2, 3, 6, 4, 1, 2, 3, 6], HCF = [4, 1, 2, 3, 6], QCF2 = [2, 3, 6, 2, 3, 6], SUPER = [6, 2, 1, 4, 1, 2, 3, 6], HCB = [6, 3, 2, 1, 4];   // 2026-12-20 사용자: 앞에 → 추가 (장풍과 섞여 나가서)
-const HC2W = 150, SUPW = 96, HCW = 50, QC2W = 70;
+const HC2W = 150, SUPW = 96, HCW = 50, QC2W = 70, QCF = [2, 3, 6], QCW = 30;   // QCF: 정재원 긴 팔 견제 ↓↘→ (2026-12-21 사용자)
 const chainOn = (p, m) => !!p.chainTo && [].concat(p.chainTo.to).includes(m) && frameN <= p.chainTo.until;
 function match(seq, win) {
   if (matchBy(seq, win, dirHas)) return true;
@@ -2318,9 +2318,10 @@ function decideJN(p, o) {
   const grabbable = r => Math.abs(o.x - p.x) < r && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'tuyakMax' : 'tuyak';   // 정기 투약 / MAX 과다 투약 (2026-12-21 사용자)
-    if (match(QCF2, QC2W)) return 'sp5';   // 긴 팔 견제: ↓↘→↓↘→ +손 (2026-12-20 사용자). 대공보다 먼저 검사 (↓↘→↓↘ 안에 →↓↘가 들어 있음)
-    if (match([6, 2, 3], 42)) return 'sp4';   // 혈당 스파이크 (대공)
-    if (match(HCF, HCW)) return 'sp2';   // 3연발 주사 (위·가운데·아래): ←↙↓↘→ +손 (2026-12-20 사용자: 발에서 손으로 옮기고 1발짜리 펜 주사는 뺌)
+    if (match(HCF, HCW)) return 'sp2';   // 3연발 주사 (위·가운데·아래): ←↙↓↘→ +손 (2026-12-20 사용자: 발에서 손으로 옮기고 1발짜리 펜 주사는 뺌). ↓↘→보다 먼저 검사 (반원 안에 ↓↘→가 들어 있음)
+    if (hist[hist.length - 1].d === 6 && match(QCF, QCW)) return 'sp5';   // 마지막에 → 를 누르고 있으면 긴 팔 견제 (앞으로 걷다 ↓↘→ 해도 대공이 안 나가게)
+    if (match([6, 2, 3], 42)) return 'sp4';   // 혈당 스파이크 (대공): ↘ 에서 끝내면
+    if (match(QCF, QCW)) return 'sp5';   // 긴 팔 견제: ↓↘→ +손 (2026-12-21 사용자: ↓↘→↓↘→ 에서 바꿈)
   } else {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'deokbunMax' : 'deokbun';   // 전부 내 덕분이야: →↓↙←↙↓↘→ +발 / MAX판 (2026-12-21 사용자: 손에서 발로). 반원+발(가스라이팅)보다 먼저 검사
     if (match(HC2F, HC2W)) {   // 초필 사람 관리 특강: 가까이서 반원 두 번 +발
@@ -2561,11 +2562,11 @@ const CHARS = {
     fx: { pen: 2, pspark: 2, candy: 2, swirl: 2, worker: 4, whisper: 2, gold: 2 }, moves: MOVES_JN, decide: decideJN, names: NAMES_JN, sugar: true, boss: true,
     // 2P: 하늘색 셔츠 -> 분홍 셔츠 (디자인 시트 2P 색). 회색 재킷은 그대로
     recolor: recolorHue([{ h0: 188, h1: 238, smin: 0.14, to: 330, sMul: 1.05, vMul: 1.03 }]),
-    aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist > 110 && dist < 260 && R < 0.12) { push(...aiSeq(HCF, R < 0.08 || o.confT > 0 ? 'a' : 's')); return true; } if (dist > 80 && dist < 130 && R < 0.08) { push(...aiSeq(QCF2, 'd')); return true; } return false; },
+    aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist > 110 && dist < 260 && R < 0.12) { push(...aiSeq(HCF, R < 0.08 || o.confT > 0 ? 'a' : 's')); return true; } if (dist > 80 && dist < 130 && R < 0.08) { push(...aiSeq(QCF, 'd')); return true; } return false; },
     pow: 1.05, walk: [1.7, 1.4], stage: true, quote: '전부 내 덕분인 거 알지? 난 사람 관리하는 사람이야.', intro: '다들 출근했냐? 니들 돈 버는거 다 내 덕분인거야.', taunt: '니 섭외지도 내 거야.', lose: '난 유기견이 아니야..',
     help: '<h3>최종 보스 · 리치 교란형 — 긴 팔과 펜으로 거리 조절</h3>' + HELP_HEAD + '<span style="color:#7fd0ff">혈당 게이지: 펜을 던질수록 줄고, 바닥나면 휘청이며 사탕을 먹음 (그동안 무방비). 혈당 스파이크로 채움</span><br>' +
       '어깨동무 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>긴 팔 꿀밤 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (서류철 싸대기·구두 차기)<br>' +
-      '3연발 주사 (위·가운데·아래, 맞으면 상대가 잠깐 느려짐): ' + K('← ↙ ↓ ↘ →') + '+손<br>가스라이팅 걸기 (맞으면 상대 좌우 방향키가 3초 뒤바뀜): ' + K('← ↙ ↓ ↘ →') + '+발<br>긴 팔 견제: ' + K('↓ ↘ → ↓ ↘ →') + '+손<br>' +
+      '3연발 주사 (위·가운데·아래, 맞으면 상대가 잠깐 느려짐): ' + K('← ↙ ↓ ↘ →') + '+손<br>가스라이팅 걸기 (맞으면 상대 좌우 방향키가 3초 뒤바뀜): ' + K('← ↙ ↓ ↘ →') + '+발<br>긴 팔 견제: ' + K('↓ ↘ →') + '+손<br>' +
       '혈당 스파이크 (대공, 혈당 회복): ' + K('→ ↓ ↘') + '+손<br>사람 관리 (잡기, 상대 공격 5초 약해짐): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+발' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>정기 투약: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>한평원 노예들 총 출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>섭외지 뺏기 (잡기 초필, 가까이서): ' + K('← ↙ ↓ ↘ → ← ↙ ↓ ↘ →') + '+발' },
