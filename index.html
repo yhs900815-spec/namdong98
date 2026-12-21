@@ -494,7 +494,7 @@ const MOVES_HW = Object.assign(pickMoves(), {
         F('maxsup_6', 10, { carry: [6, -96, 'ko_2'] }), F('maxsup_7', 12, { carry: [38, 0, LIE], grab: 14, release: 'down', quake: 1, fx: SLAM(38) }), F('maxsup_8', 40)] },
   // ---- 2026-12-19 기술 추가 (출연자\기술추가_계획서.md) ----
   // 가까이 강손 = 어깨 들이받기 2히트
-  nhp: { normal: true, f: [F('nearP_1', 2), F('nearP_2', 3, { hit: { r: 58, d: 4, st: 14, push: 1 } }), F('nearP_3', 4, { dx: 2, hit: { r: 60, d: 5, st: 18, push: 3 } }), F('nearP_4', 7)] },
+  nhp: { normal: true, f: [F('nearP_1', 2), F('nearP_2', 3, { hit: { r: 58, d: 4, st: 14, push: 1 } }), F('nearP_3', 4, { dx: 2, hit: { r: 60, d: 5, st: 14, push: 3 } }), F('nearP_4', 9)] },   // 2026-12-21: 맞힘 +8 -> +2 (앉아 강손과 번갈아 끝없이 반복되던 것 막기)
   // 군화 짓밟기: ↘+F. 하단(앉아서 막아야 함). 맞히면 필살기로 캔슬
   stomp: { normal: true, f: [F('stomp_1', 3), F('stomp_2', 4), F('stomp_3', 5, { dx: 2, hit: { r: 66, d: 5, st: 18, low: true, push: 1 }, thud: true }), F('stomp_4', 6, { dx: 2, hit: { r: 66, d: 5, st: 18, low: true, push: 3 }, thud: true }), F('stomp_5', 4), F('stomp_6', 5)] },   // 2타: 왼발 쿵 오른발 쿵 (2026-12-21)
   // 초필 5분 대기조 출동!: ↓↙←↙↓↘→+발. 호루라기 -> 화면 끝까지 질주(막을 수 있음) -> 부딪히면 PT 체조 연타 -> "충성!" 박치기
@@ -2470,7 +2470,7 @@ const CHARS = {
     pow: 0.71, walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
     help: '<h3>특수기·잡기</h3>정수리 찍기: ' + K('→') + '+' + K('A') + '<br>소방 슬라이딩: ' + K('↘') + '+' + K('S') + ' 짧게 · ' + K('↘') + '+' + K('F') + ' 길게<br>구조 들쳐메기: 가까이서 ' + K('→') + '+' + K('D') +
       '<br>박치기 잡기: 가까이서 ' + K('→') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (팔꿈치 올려치기·무릎 꽂기)<h3>필살기</h3>' + HELP_HEAD + '최후의 한 가닥 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느린 장풍, 강손 = 빠른 장풍)<br>' +
-      '사다리 박치기: ' + K('→ ↓ ↘') + '+손<br>출동 박치기: ' + K('→ ↘ ↓ ↙ ←') + '+발<br>비상 사이렌: ' + K('↓ ↓') + '+손<br><b>이어 넣기 (초필살기로도 이어짐):</b> 비상 사이렌이 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + '+발 → 출동 박치기 · 정수리 찍기가 맞으면 바로 최후의 한 가닥·출동 박치기·사다리 박치기' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' + '<h3>초필살기 (스톡 1개)</h3>머리털 폭풍: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>119 대출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
+      '사다리 박치기: ' + K('→ ↓ ↘') + '+손<br>출동 박치기: ' + K('→ ↘ ↓ ↙ ←') + '+발<br>비상 사이렌: ' + K('↓ ↓') + '+손<br><b>이어 넣기 (초필살기로도 이어짐):</b> 비상 사이렌이 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + '+발 → 출동 박치기 · 정수리 찍기가 맞으면 바로 최후의 한 가닥·출동 박치기·사다리 박치기' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' + '<h3>초필살기 (스톡 1개)</h3>머리털 폭풍: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · MAX 중이면 MAX 대탈모 폭풍<br>119 대출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발 · MAX 중이면 MAX 119 총출동' },
   hyunwoo: { comic: true, name: '박현우', nick: '못생긴 군바리', base: ROOT + '도트/hyunwoo/', counts: Object.assign({}, COUNTS_NEW, { stomp: 6, sup2A: 6, sup2B: 8, sup2C: 6 }), fx: { slam: 4, blizzard: 4, whistle: 4, shine: 4 },
     m2: { sp1: 8, sp2: 8, sp4: 8, sp5: 8, supA: 6, supB: 6, maxsup: 8, sup2A: 6, sup2C: 6 }, moves: MOVES_HW, decide: decideHW, names: NAMES_HW,
     // 2P: 녹색 얼룩무늬 -> 사막 얼룩무늬 (어두운 올리브·초록 계열만 밝은 모래색으로. 피부는 더 붉고 밝아서 그대로)
@@ -2527,7 +2527,7 @@ const CHARS = {
     recolor: recolorHue([{ h0: 0, h1: 360, smax: 0.2, smin: 0, vmin: 0.16, vmax: 0.46, to: 356, sSet: 0.7, vMul: 1.7, gray: true }], true),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 90 && R < 0.07) { push(...aiMash(R < 0.035 ? 'a' : 's')); A.wait = 10; return true; } if (dist > 120 && dist < 260 && R < 0.05) { push(...aiSeq([2, 5, 2], 'a')); return true; } return false; },
     pow: 1.02, walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
-    help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·무릎)<br>' +
+    help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·리신킥)<br>' +
       '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+발<br>3연속 풀콤보 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '게이밍 의자 회전 (대공): ' + K('→ ↓ ↘') + '+손<br>시어머니 잔소리 폭격: 손 버튼 빠르게 5번 (계속 누르면 길어짐)<br>키보드 난타: 발 버튼 빠르게 5번 (계속 누르면 길어짐)' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
@@ -3441,8 +3441,8 @@ function update() {
     lastSec = sec;
     if (timer <= 0) {
       timer = 0; rState = 'timeover'; rT = 0; koTimer = 240;
-      rWinner = p1.hp > p2.hp ? 0 : p2.hp > p1.hp ? 1 : -1; if (rWinner >= 0) wins[rWinner]++;
-      say('TIME OVER');
+      rWinner = p1.hp > p2.hp ? 0 : p2.hp > p1.hp ? 1 : -1; if (rWinner >= 0) wins[rWinner]++; else { wins[0]++; wins[1]++; }   // 2026-12-21: 체력이 같으면 무승부 = 둘 다 1점 (전에는 아무도 점수를 못 얻어 라운드가 끝없이 이어짐)
+      say(rWinner >= 0 ? 'TIME OVER' : 'TIME OVER — 무승부 (둘 다 1점)');
     }
   }
   // 라운드가 끝나면 이긴 쪽 승리 포즈 + 승리 대사 (시간 초과면 진 쪽은 실망 포즈)
@@ -3550,7 +3550,7 @@ function update() {
   // 라운드가 끝나면 다음 라운드 (2선승하면 처음부터)
   if (koTimer > 0 && --koTimer === 0) {
     // 2선승하면 바로 새 경기로 넘어가지 않고 결과 화면 (2026-12-19). A = 재대결, C = 캐릭터 다시 고르기
-    if (wins[0] >= winNeed() || wins[1] >= winNeed()) { rState = 'result'; rT = 0; matchWin = wins[0] >= winNeed() ? 0 : 1; say(gameMode === 'arcade' && arc && !NET.on ? (matchWin === 0 ? 'A: 다음 상대' : 'A: 이어하기 · C: 그만두기') : 'A: 재대결 · C: 캐릭터 다시 고르기'); }
+    if (wins[0] >= winNeed() || wins[1] >= winNeed()) { rState = 'result'; rT = 0; matchWin = wins[0] >= winNeed() && wins[1] >= winNeed() ? -1 : wins[0] >= winNeed() ? 0 : 1; /* -1 = 경기 무승부 (아케이드에선 이어하기) */ say(gameMode === 'arcade' && arc && !NET.on ? (matchWin === 0 ? 'A: 다음 상대' : 'A: 이어하기 · C: 그만두기') : 'A: 재대결 · C: 캐릭터 다시 고르기'); }
     else { roundNo++; reset(); }
   }
 }
@@ -3948,8 +3948,13 @@ function resultScreen() {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,' + (0.65 * k) + ')'; ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = k; ctx.textAlign = 'center';
-  const im = w.ch.ui && w.ch.ui[w.side];
+  const im = matchWin !== -1 && w.ch.ui && w.ch.ui[w.side];   // 무승부면 얼굴 안 띄움
   if (im) { const s = 64 / im.height; ctx.drawImage(im, W / 2 - im.width * s / 2, 30 + (1 - k) * 20, im.width * s, 64); ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - im.width * s / 2, 30 + (1 - k) * 20, im.width * s, 64); }
+  if (matchWin === -1) {   // 경기 무승부 (2026-12-21)
+    outlineText('DRAW', W / 2, 116, 'italic bold 26px "Arial Black", Arial, sans-serif', grad(0, 90, 0, 116, ['#ffffff', '#9fd8ff', '#3a7ad0']), '#000', 5);
+    outlineText('1P ' + p1.ch.name + '  vs  2P ' + p2.ch.name, W / 2, 134, 'bold 13px "Malgun Gothic", sans-serif', '#fff', '#000', 3);
+    outlineText(wins[0] + '  :  ' + wins[1], W / 2, 150, 'italic bold 12px "Arial Black", Arial, sans-serif', '#9fd8ff', '#000', 3);
+  } else {
   outlineText('WINNER', W / 2, 116, 'italic bold 26px "Arial Black", Arial, sans-serif', grad(0, 90, 0, 116, ['#ffffff', '#ffe14a', '#e08a10']), '#000', 5);
   outlineText((matchWin === 0 ? '1P ' : '2P ') + w.ch.name, W / 2, 134, 'bold 13px "Malgun Gothic", sans-serif', '#fff', '#000', 3);
   outlineText(wins[0] + '  :  ' + wins[1], W / 2, 150, 'italic bold 12px "Arial Black", Arial, sans-serif', '#9fd8ff', '#000', 3);
@@ -3958,6 +3963,7 @@ function resultScreen() {
   const words = ('"' + line + '"').split(' '); let row = '', y = 166;
   for (const wd of words) { if (ctx.measureText(row + wd).width > 300) { ctx.fillText(row, W / 2, y); row = ''; y += 11; } row += wd + ' '; }
   ctx.fillText(row, W / 2, y);
+  }
   if (rT > 40 && frameN % 40 < 28) outlineText(gameMode === 'arcade' && arc && !NET.on ? (matchWin === 0 ? (arc.idx + 1 >= arc.order.length ? 'A: 엔딩 보기' : 'A: 다음 상대 (' + (arc.idx + 2) + ' / ' + arc.order.length + ')') : 'A: 이어하기      C: 그만두기') : 'A: 재대결      C: 캐릭터 다시 고르기', W / 2, H - 12, 'bold 10px "Malgun Gothic", sans-serif', '#ffe14a', '#000', 3);
   ctx.restore();
 }
