@@ -2255,6 +2255,14 @@ function decideHSB(p, o) {
   }
   return normalOf(p, o, b, d, punch, near);
 }
+// 공중 초필 (2026-12-21 사용자: 홍새별 여자 찾기 대작전·MAX 헌팅 대실패를 점프 중에도). 암전 동안 그 높이에 떠 있다가 달려가기 전까지 내려앉음
+function startAirSup(p, o, m) {
+  const h = Math.max(0, Math.round(p.y || 0)); p.y = 0; p.vy = 0; p.air = false; p.atk = null; p.vx = 0;
+  startMove(p, o, m);
+  const end = p.fr.findIndex(f => f.chase); if (end <= 0 || !h) return;
+  const T = p.fr.slice(0, end).reduce((a, f) => a + f.t, 0); let c = 0;
+  p.fr = p.fr.map((f, i) => { if (i >= end) return f; const a = Math.round(h * (1 - Math.pow(c / T, 2))); c += f.t; return Object.assign({}, f, { air: a }); });
+}
 // 공중 필살기 (홍새별 하늘에서 여자 찾기): 점프 중 ↓↘→+발. 지금 높이에서 시작하도록 높이를 맞춤
 function startAirSp(p, o) {
   const h = Math.max(30, p.y || 0); p.y = 0; p.air = false; p.atk = null; p.vx = 0;
@@ -2375,7 +2383,8 @@ const CHARS = {
       '계약 체결 (대공): ' + K('→ ↓ ↘') + '+손<br>윈윈 악수 (잡기, 내 파워 게이지만 크게 오름): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 서류철 내려치기가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+손 → 현금 살포, 또는 ' + K('← ↙ ↓ ↘ →') + ' 한 번 +손 → 윈윈 악수' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>다단계 투자설명회 (화살표 5발 + 보드 내려치기): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 먹튀: MAX 중 같은 커맨드 · 지폐 폭포로 상대를 덮고 가방 들고 도망갔다 돌아옴<br>떡상 떡락 (대공, 시작 무적, 공중 상대도 잡힘): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 상장 폐지: MAX 중 같은 커맨드' },
-  hongsaebyeol: { comic: true, wallJump: true, m2: { airsp: 6, maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sp5: 8, sup2: 8, supA: 6, supB: 6 }, name: '홍새별', nick: '남동 술꾼', base: ROOT + '도트/hongsaebyeol/', counts: Object.assign({}, COUNTS_NEW, { slap: 6, airsp: 6, sup2: 8 }), fx: { bottle: 4, splash: 2, stars: 2, swirl: 2, foam: 2, zzz: 2, lheart: 4 }, moves: MOVES_HSB, decide: decideHSB, names: NAMES_HSB,
+  hongsaebyeol: { comic: true, wallJump: true, jumpFloat: { v: 1.0, g: 0.75 },   // 2026-12-21 사용자: 점프 더 높고 오래 (다른 캐릭보다 높이·체공 약 1.33배)
+    m2: { airsp: 6, maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sp5: 8, sup2: 8, supA: 6, supB: 6 }, name: '홍새별', nick: '남동 술꾼', base: ROOT + '도트/hongsaebyeol/', counts: Object.assign({}, COUNTS_NEW, { slap: 6, airsp: 6, sup2: 8 }), fx: { bottle: 4, splash: 2, stars: 2, swirl: 2, foam: 2, zzz: 2, lheart: 4 }, moves: MOVES_HSB, decide: decideHSB, names: NAMES_HSB,
     // 2P: 검은 모자 -> 흰 모자는 어려워서 그대로, 보라 티 -> 짙은 빨강 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 250, h1: 300, smin: 0.25, to: 355, sMul: 1.0, vMul: 0.85 }]),
     pow: 1.25, walk: [1.7, 1.3], stage: true, quote: '저기요~ 합석 하실래요? 낄낄~', intro: '뭐야 시비거는 거야? 술 먹고 싸우면 내가 다 이겨!', taunt: '뉴페 불러봐~', lose: '해장이나 하러 가야겠군..',
@@ -2385,7 +2394,7 @@ const CHARS = {
       '<b>삼각 점프</b> (홍새별만): 벽 쪽으로 점프해 벽에 닿으면 반대쪽 대각선 위 ' + K('↖') + '/' + K('↗') + ' → 벽을 차고 한 번 더 뜀 (그 뒤 점프 공격·하늘에서 여자 찾기 가능)<br>' +
       '<b>공중 필살기</b> 하늘에서 여자 찾기: 점프 중 ' + K('← ↙ ↓ ↘ →') + '+발 (빗나가면 엎어져서 빈틈 큼)' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 취권 팔꿈치가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+발 → 여자 찾기, 또는 ' + K('→ ↓ ↘') + '+손 → 건배!' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
-      '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (땅에 있는 상대면 거리 상관없이 달려감, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 헌팅 대실패: MAX 중 같은 커맨드' },
+      '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (땅에 있는 상대면 거리 상관없이 달려감, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 (점프 중에도 됨)<br>MAX 헌팅 대실패: MAX 중 같은 커맨드 (점프 중에도 됨)' },
   kimjunhwan: { comic: true, m2: { gulbi: 6, maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, gulbi: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
@@ -2751,6 +2760,7 @@ function control(p1, p2, fight) {
   // 도발 (H)
   if (n.tauntReq && actionable(p1) && MV(p1).taunt) { setMove(p1, 'taunt'); p1.tauntT = 100; }
   n.tauntReq = false;
+  if (p1.move === 'jump' && p1.air && !p1.atk && MV(p1).yeoja && p1.pstock >= 1 && btnBuf && frameN - btnBuf.f <= 8 && (btnBuf.b === 'z' || btnBuf.b === 'c') && match(SUPER, SUPW)) startAirSup(p1, p2, p1.maxT > 0 ? 'hunting' : 'yeoja');
   if (p1.move === 'jump' && p1.air && !p1.atk && MV(p1).airsp && btnBuf && frameN - btnBuf.f <= 8 && (btnBuf.b === 'x' || btnBuf.b === 'v') && match(HCF, HCW)) startAirSp(p1, p2);
   if (p1.move === 'jump' && btnBuf && frameN - btnBuf.f <= 8) jumpAttack(p1, btnBuf.b);
   if (actionable(p1) && [7, 8, 9].includes(dirOf(p1)) && !(btnBuf && frameN - btnBuf.f <= 8)) startJump(p1, dirOf(p1));
