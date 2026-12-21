@@ -958,6 +958,20 @@ MOVES_HMH.sp2.lh = { W: { win: 0.75 }, S: { win: 1.4 } };                       
 MOVES_HMH.sp3.lh = { W: { inv: 1, d: 0.8, rec: 0.8, r: 0.85 }, S: { d: 1.1, hop: 22, hopDx: 1 } };   // 계약 체결: 약 = 제자리·짧게, 강 = 뛰어오르며 (2026-12-20)
 MOVES_HMH.sp4.lh = LH_D;
 MOVES_HSB.slap.f[4].chain = [['sp5', 'sp4'], 'hit', 26];
+// 3단 돌진 (2026-12-21 사용자: KOF98 이오리 규화처럼 때리면서 앞으로 3번 전진): ↓↙←+손 -> 맞거나 막히면 다시 ↓↙←+손 -> 한 번 더 (3단은 중단·다운)
+// 그림: 캐릭터마다 있던 연타 그림(rush) 8장 중 3장. [준비, 때림, 회복]
+function rekka(st, k) {   // k: 캐릭터 공격력 차이를 맞춰 3단 합이 약 14%가 되게
+  const [a, b, c] = st, mk = ([w, h, r], i) => {
+    const last = i === 2, hit = last ? { r: 76, d: 7 * k, st: 26, oh: true, kd: true, push: 6 } : { r: 70, d: 4 * k, st: 24, push: 3 };
+    return { f: [F(w, last ? 5 : 4, { dx: 3 }, ), F(h, last ? 6 : 5, Object.assign({ dx: last ? 9 : 7, hit }, last ? {} : { chain: ['rk' + (i + 2), 'touch', 26] })), F(h, last ? 6 : 4, { dx: last ? 1 : 2 }), F(r, last ? 14 : 10)].map((f, k) => k === 0 && i === 0 ? Object.assign(f, { glint: true }) : f) };
+  };
+  return { rk1: mk(a, 0), rk2: mk(b, 1), rk3: mk(c, 2) };
+}
+Object.assign(MOVES_JH, rekka([['rush_2', 'rush_1', 'rush_2'], ['rush_3', 'rush_4', 'rush_5'], ['rush_6', 'rush_7', 'rush_8']], 1.33));   // 윤종희: 손바닥 밀기 -> 숙여 돌진 주먹 -> 몸 날려 들이받기
+Object.assign(MOVES_TY, rekka([['rush_2', 'rush_1', 'rush_2'], ['rush_3', 'rush_4', 'rush_2'], ['rush_5', 'rush_6', 'rush_8']], 0.68));   // 백태영: 잽 -> 내딛는 주먹 -> 어깨 들이받기
+Object.assign(MOVES_JW, rekka([['rush_2', 'rush_3', 'rush_1'], ['rush_6', 'rush_7', 'rush_5'], ['rush_4', 'rush_8', 'rush_1']], 0.8));   // 이진우: 내딛는 주먹 -> 주먹 -> 하이킥
+const rkTouched = p => Object.keys(p.hits || {}).length > 0;
+const rkNext = p => chainOn(p, 'rk3') && rkTouched(p) ? 'rk3' : chainOn(p, 'rk2') && rkTouched(p) ? 'rk2' : null;   // 앞 단이 맞거나 막혔을 때만 다음 단
 // 2026-12-21 사용자: 여자 찾기 대작전·MAX 헌팅 대실패 = 잡기 말고 때리는 초필, 김갑환처럼 앞으로 나가며 연타
 // 첫 타가 닿으면 상대는 맞는 모습(hitreact)으로 앞에 붙어 밀려나고, 연타하는 동안 홍새별이 앞으로 전진 (따귀 장마다 3px/틱)
 for (const k of ['yeoja2', 'hunting2']) MOVES_HSB[k].f = MOVES_HSB[k].f.map(f => !f.carry ? f : Object.assign({}, f,
@@ -2205,7 +2219,9 @@ function decideJW(p, o) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'allkill' : 'rank';   // 랭크 게임 / MAX 올킬
     if (match([6, 2, 3], 42)) return 'sp4';   // 게이밍 의자 회전 (대공)
     if (match(HCF, HCW)) return 'sp1';   // 마우스 던지기
+    if (rkNext(p) && match([2, 1, 4], 30)) return rkNext(p);   // 3단 돌진 2·3단
     if (match([2, 5, 2], 30)) return 'sp3';   // 핑 찍기
+    if (match([2, 1, 4], 30)) return 'rk1';   // 3단 돌진: ↓↙←+손
     if (mashed(p, 'p')) return 'sp5';         // 잔소리 폭격 (손 연타)
   } else {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'gunggakMax' : 'gunggak';   // 궁 각! / MAX판
@@ -2226,7 +2242,9 @@ function decideTY(p, o) {
     if (grabbable(100) && match(HCF, HCW)) return 'sp5';   // 반지 교환: 가까이서 반원 +손
     if (match([6, 2, 3], 42)) return 'sp3';   // 매, 맹세합니다 (누르고 있기)
     if (match(HCF, HCW)) return 'sp1';   // 부케 토스
+    if (rkNext(p) && match([2, 1, 4], 30)) return rkNext(p);   // 3단 돌진 2·3단
     if (match(HCB, HCW)) return 'sp4';   // 이, 이마 보지 마!
+    if (match([2, 1, 4], 30)) return 'rk1';   // 3단 돌진: ↓↙←+손
   } else {
     if (match(HC2F, HC2W)) {   // 초필 신혼여행 패키지: 가까이서 반원 두 번 +발
       if (p.pstock < 1) { say('신혼여행 패키지: 스톡(노란 구슬)이 1개 있어야 해요'); return null; }
@@ -2250,7 +2268,9 @@ function decideJH(p, o) {
     }
     if (grabbable(100) && match(HCF, HCW)) return p.psycho ? 'sp1x' : 'sp1';   // 꺾기: 가까이서 반원 +손
     if (match([6, 2, 3], 42)) return 'sp5';   // 머리 들이받기 (대공)
+    if (rkNext(p) && match([2, 1, 4], 30)) return rkNext(p);   // 3단 돌진 2·3단
     if (match(HCB, HCW)) return 'sp4';   // 너 지금 나 피격 했냐? (받아치기)
+    if (match([2, 1, 4], 30)) return 'rk1';   // 3단 돌진: ↓↙←+손
   } else {
     if (grabbable(100) && match(QCF2, QC2W)) return 'sp3';   // 철창 박기: 가까이서 ↓↘→↓↘→ +발
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'diveMax' : 'dive';   // 철창 다이브 / MAX판
@@ -2399,11 +2419,11 @@ const NAMES_HMH = Object.assign({}, BASIC_NAMES, { throwA: '가방 넘기기', s
   ddeok: '떡상 떡락', ddeok2: '떡상 떡락', sangjang: 'MAX 상장 폐지!!', sangjang2: 'MAX 상장 폐지!!' });
 const NAMES_KJH = Object.assign({}, BASIC_NAMES, { throwA: '지갑 지키기 던지기', slap: '영수증 내려치기', sp1: '동전 굴리기', sp2: '더치페이지?', sp2b: '더치페이지?', sp3: '오늘은 너가 쏜다!', sp4: '줍줍', sp5: '아까워!',
   gulbi: '굴비 한 번 쳐다보기', pend: '굴비 진자', nhp: '지갑 싸대기', nhk: '정강이 차기', jeogeum: '저금통 폭발', dureum: '굴비 한 두름', hanpun: 'MAX 한 푼도 못 줘!!', hanpun2: 'MAX 한 푼도 못 줘!!' });
-const NAMES_JW = Object.assign({}, BASIC_NAMES, { throwA: '헤드셋 넘기기', slap: '마우스 내려찍기', sp1: '마우스 던지기', sp2: '렉 걸림', sp3: '핑 찍기', sp4: '게이밍 의자 회전', sp5: '시어머니 잔소리 폭격', sp6: '키보드 난타',
+const NAMES_JW = Object.assign({}, BASIC_NAMES, { rk1: '3연속 풀콤보', rk2: '3연속 풀콤보 2단', rk3: '3연속 풀콤보 3단', throwA: '헤드셋 넘기기', slap: '마우스 내려찍기', sp1: '마우스 던지기', sp2: '렉 걸림', sp3: '핑 찍기', sp4: '게이밍 의자 회전', sp5: '시어머니 잔소리 폭격', sp6: '키보드 난타',
   nhp: '키보드 휘두르기', nhk: '리신킥', rank: '랭크 게임', gunggak: '궁 각!', allkill: 'MAX 올킬!!' });
-const NAMES_TY = Object.assign({}, BASIC_NAMES, { throwA: '부케 받아 넘기기', slide: '턱시도 슬라이딩', sp1: '부케 토스', sp2: '신랑 입장', sp3: '매, 맹세합니다', sp4: '이, 이마 보지 마!', sp5: '반지 교환',
+const NAMES_TY = Object.assign({}, BASIC_NAMES, { rk1: '하객 3단 돌파', rk2: '하객 3단 돌파 2단', rk3: '하객 3단 돌파 3단', throwA: '부케 받아 넘기기', slide: '턱시도 슬라이딩', sp1: '부케 토스', sp2: '신랑 입장', sp3: '매, 맹세합니다', sp4: '이, 이마 보지 마!', sp5: '반지 교환',
   nhp: '수줍은 따귀', nhk: '구두 밟기', chukga: '축가 메들리', honey: '신혼여행 패키지', cake: 'MAX 웨딩 케이크!!' });
-const NAMES_JH = Object.assign({}, BASIC_NAMES, { throwA: '공손한 업어치기', slap: '수갑 내려치기', sp1: '꺾기', sp1x: '꺾기 (사이코)', sp2: '다리 사냥', sp2b: '다리 사냥', sp3: '철창 박기', sp4: '너 지금 나 피격 했냐?', sp4b: '…너 지금 나 피격 했냐?', sp5: '머리 들이받기',
+const NAMES_JH = Object.assign({}, BASIC_NAMES, { rk1: '3단 연행', rk2: '3단 연행 2단', rk3: '3단 연행 3단', throwA: '공손한 업어치기', slap: '수갑 내려치기', sp1: '꺾기', sp1x: '꺾기 (사이코)', sp2: '다리 사냥', sp2b: '다리 사냥', sp3: '철창 박기', sp4: '너 지금 나 피격 했냐?', sp4b: '…너 지금 나 피격 했냐?', sp5: '머리 들이받기',
   trans: '두 얼굴', nhp: '손바닥 치기', nhk: '로우킥', sahyeong: '사형 집행', dive: '철창 다이브', chakhan: 'MAX 착한 줄 알았지?!!', chakhan2: 'MAX 착한 줄 알았지?!!' });
 const NAMES_JN = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기기', sp1: '펜 주사 발사', slap: '긴 팔 꿀밤', sp2: '3연발 주사', gaslight: '가스라이팅 걸기', sp3: '사람 관리', sp4: '혈당 스파이크', sp5: '긴 팔 견제', candy: '나 눈 앞이 잘 안 보여..',
   nhp: '서류철 싸대기', nhk: '구두 차기', tuyak: '정기 투약', teukgang: '섭외지 뺏기', deokbun: '한평원 노예들 총 출동!!' });   // 2026-12-21 사용자: 이름 바꿈
@@ -2477,7 +2497,7 @@ const CHARS = {
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 90 && R < 0.07) { push(...aiMash(R < 0.035 ? 'a' : 's')); A.wait = 10; return true; } if (dist > 120 && dist < 260 && R < 0.05) { push(...aiSeq([2, 5, 2], 'a')); return true; } return false; },
     pow: 1.02, walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
     help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·무릎)<br>' +
-      '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+손<br>' +
+      '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+손<br>3연속 풀콤보 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '게이밍 의자 회전 (대공): ' + K('→ ↓ ↘') + '+손<br>시어머니 잔소리 폭격: 손 버튼 빠르게 5번 (계속 누르면 길어짐)<br>키보드 난타: 발 버튼 빠르게 5번 (계속 누르면 길어짐)' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>랭크 게임: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 올킬: MAX 중 같은 커맨드<br>궁 각! (화면 끝까지 레이저): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
@@ -2488,7 +2508,7 @@ const CHARS = {
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (o.move === 'jump' && o.air && dist < 110 && R < 0.1) { push(...aiSeq([6, 2, 3], 'd'), { d: 3, b: 'd', n: 30 }); A.wait = 10; return true; } if (dist < 110 && R < 0.04) { push(...aiSeq(HCB, 'a')); return true; } return false; },
     pow: 1.2, walk: [1.8, 1.4], stage: true, quote: '이, 이겼다… 와, 와이프한테 자랑해야지.', intro: '자, 잠깐… 와, 와이프한테 물어볼게.', taunt: '이, 이마 보지 마!', lose: '시, 신혼인데… 와이프한테 혼나겠다…',
     help: '<h3>돌진 타격형 — 부케로 견제하고 돌진</h3>' + HELP_HEAD + '부케 받아 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>턱시도 슬라이딩 (하단, 앉아서 막아야 함): ' + K('↘') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (수줍은 따귀·구두 밟기)<br>' +
-      '부케 토스 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손<br>신랑 입장 (돌진 무릎): ' + K('← ↙ ↓ ↘ →') + '+발<br>매, 맹세합니다 (대공, <b>손 버튼을 누르고 있으면</b> 모아서 최대 2배): ' + K('→ ↓ ↘') + '+손<br>' +
+      '부케 토스 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손<br>신랑 입장 (돌진 무릎): ' + K('← ↙ ↓ ↘ →') + '+발<br>매, 맹세합니다 (대공, <b>손 버튼을 누르고 있으면</b> 모아서 최대 2배): ' + K('→ ↓ ↘') + '+손<br>하객 3단 돌파 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '이, 이마 보지 마! (가까운 상대가 눈부셔서 잠깐 멈춤): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>반지 교환 (잡기): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>축가 메들리: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 웨딩 케이크: MAX 중 같은 커맨드<br>신혼여행 패키지 (잡기 초필, 가까이서): ' + K('← ↙ ↓ ↘ → ← ↙ ↓ ↘ →') + '+발' },
@@ -2501,7 +2521,7 @@ const CHARS = {
     help: '<h3>잡기형 — 빠르게 붙어서 잡기. 두 얼굴</h3>' + HELP_HEAD + '<span style="color:#f9a">체력이 40% 아래로 떨어지거나 MAX를 쓰면 <b>사이코 얼굴</b>: 잡기 1.4배·나머지 1.1배 (착한 얼굴은 0.85배 대신 빠름)</span><br>' +
       '공손한 업어치기: 가까이서 ' + K('→') + '+' + K('D') + '<br>수갑 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손바닥 치기·로우킥)<br>' +
       '꺾기 (잡기, 사이코면 두 번): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>철창 박기 (잡기, 화면 끝으로 던짐): 가까이서 ' + K('↓ ↘ → ↓ ↘ →') + '+발<br>' +
-      '다리 사냥 (낮게 미끄러져 잡기, 점프로 피함): ' + K('← ↙ ↓ ↘ →') + '+발<br>너 지금 나 피격 했냐? (받아치기): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>머리 들이받기 (대공): ' + K('→ ↓ ↘') + '+손' +
+      '다리 사냥 (낮게 미끄러져 잡기, 점프로 피함): ' + K('← ↙ ↓ ↘ →') + '+발<br>너 지금 나 피격 했냐? (받아치기): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>머리 들이받기 (대공): ' + K('→ ↓ ↘') + '+손<br>3단 연행 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>사형 집행 (잡기 초필, 가까이서): ' + K('← ↙ ↓ ↘ → ← ↙ ↓ ↘ →') + '+손<br>MAX 착한 줄 알았지?: MAX 중 같은 커맨드<br>철창 다이브 (중단): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
   jaewon: { comic: true, m2: { candy: 6, maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sp5: 6, sup2: 8, supA: 6 }, name: '정재원', nick: '가스라이팅의 대가', base: ROOT + '도트/jaewon/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp5: 6, candy: 6, sup2: 8 }); delete c.supB; return c; })(),
@@ -2872,7 +2892,7 @@ function control(p1, p2, fight) {
     }
   }
   const ch = p1.chainTo, chainOK = !!ch && frameN <= ch.until && (p1.move === ch.from || actionable(p1)) &&
-    (ch.need === 'hit' ? inHitstun(p2) : ch.need === 'down' ? (p2.move === 'knock' && p2.fi >= 4) || p2.move === 'getup' : true);
+    (ch.need === 'touch' ? rkTouched(p1) : ch.need === 'hit' ? inHitstun(p2) : ch.need === 'down' ? (p2.move === 'knock' && p2.fi >= 4) || p2.move === 'getup' : true);
   if (actionable(p1) || p1.canCancel || chainOK) {
     const m = p1.ch.decide(p1, p2);
     if (chainOK && m && ([].concat(ch.to).includes(m) || (MV(p1)[m] && MV(p1)[m].sup))) { p1.chainTo = null; p1.chained = true; startMove(p1, p2, m); p1.chained = false; }   // 이어 넣기: 정해진 기술들 + 초필살기 (2026-12-20)
