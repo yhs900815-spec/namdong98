@@ -2114,6 +2114,7 @@ function decideKJH(p, o) {
     if (match(HCB, HCW)) return 'pend';  // 굴비 진자
     if (match([2, 5, 2], 30)) return 'sp4';   // 줍줍
   }
+  if (b === 'z' && d === 6) return 'slap';   // 특수기 (중단): →+A
   return normalOf(p, o, b, d, punch, near);
 }
 // 연타: 최근 tick 안에 같은 종류(손 p / 발 k) 버튼을 n번 넘게 누름
@@ -2132,6 +2133,7 @@ function decideJW(p, o) {
     if (match(HCB, HCW)) return 'sp2';   // 렉 걸림
     if (mashed(p, 'k')) return 'sp6';         // 키보드 난타 (발 연타)
   }
+  if (b === 'z' && d === 6) return 'slap';   // 특수기 (중단): →+A
   return normalOf(p, o, b, d, punch, near);
 }
 // CPU 연타 버릇: 가까우면 가끔 손·발 연타
@@ -2153,6 +2155,7 @@ function decideTY(p, o) {
     }
     if (match([4, 2, 6], 42)) return 'sp2';   // 신랑 입장
   }
+  if (b === 'v' && d === 3) return 'slide';   // 특수기 (하단): ↘+F
   return normalOf(p, o, b, d, punch, near);
 }
 function decideJH(p, o) {
@@ -2174,6 +2177,7 @@ function decideJH(p, o) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'diveMax' : 'dive';   // 철창 다이브 / MAX판
     if (match([4, 2, 6], 42)) return 'sp2';   // 다리 사냥
   }
+  if (b === 'z' && d === 6) return 'slap';   // 특수기 (중단): →+A
   return normalOf(p, o, b, d, punch, near);
 }
 function decideJN(p, o) {
@@ -2194,6 +2198,7 @@ function decideJN(p, o) {
     if (grabbable(100) && match(HCF, HCW)) return 'sp3';   // 사람 관리: 가까이서 반원 +발 (긴 팔 견제가 반원+손이라 발로)
     if (match(HCF, HCW)) return 'gaslight';   // 가스라이팅 걸기: 반원 +발 (멀리). 가까우면 위의 사람 관리(잡기)
   }
+  if (b === 'z' && d === 6) return 'slap';   // 특수기 (중단): →+A
   return normalOf(p, o, b, d, punch, near);
 }
 function decideSH(p, o) {
@@ -2213,6 +2218,7 @@ function decideSH(p, o) {
     }
     if (match(HCF, HCW)) return b === 'x' ? 'sp4' : 'sp5';   // ←↙↓↘→ : S = 롱다리 킥, F = 큰 머리 박치기
   }
+  if (b === 'v' && d === 3) return 'slide';   // 특수기 (하단): ↘+F
   return normalOf(p, o, b, d, punch, near);
 }
 function decideHSB(p, o) {
@@ -2300,17 +2306,17 @@ const NAMES_HJ = Object.assign({}, BASIC_NAMES, { throwA: '귀찮아 던지기',
 const NAMES_HMH = Object.assign({}, BASIC_NAMES, { throwA: '가방 넘기기', sp1: '현금 살포', sp2: '원금 보장', sp2ok: '원금 회수!', sp3: '계약 체결', sp4: '윈윈 악수',
   slap: '서류철 내려치기', nhp: '서류 가방 휘두르기', nhk: '배 튕기기', semina: '다단계 투자설명회', meoktwi: 'MAX 먹튀!!',
   ddeok: '떡상 떡락', ddeok2: '떡상 떡락', sangjang: 'MAX 상장 폐지!!', sangjang2: 'MAX 상장 폐지!!' });
-const NAMES_KJH = Object.assign({}, BASIC_NAMES, { throwA: '지갑 지키기 던지기', sp1: '동전 굴리기', sp2: '더치페이지?', sp2b: '더치페이지?', sp3: '오늘은 너가 쏜다!', sp4: '줍줍', sp5: '아까워!',
+const NAMES_KJH = Object.assign({}, BASIC_NAMES, { throwA: '지갑 지키기 던지기', slap: '영수증 내려치기', sp1: '동전 굴리기', sp2: '더치페이지?', sp2b: '더치페이지?', sp3: '오늘은 너가 쏜다!', sp4: '줍줍', sp5: '아까워!',
   gulbi: '굴비 한 번 쳐다보기', pend: '굴비 진자', nhp: '지갑 싸대기', nhk: '정강이 차기', jeogeum: '저금통 폭발', dureum: '굴비 한 두름', hanpun: 'MAX 한 푼도 못 줘!!', hanpun2: 'MAX 한 푼도 못 줘!!' });
-const NAMES_JW = Object.assign({}, BASIC_NAMES, { throwA: '헤드셋 넘기기', sp1: '마우스 던지기', sp2: '렉 걸림', sp3: '핑 찍기', sp4: '게이밍 의자 회전', sp5: '시어머니 잔소리 폭격', sp6: '키보드 난타',
+const NAMES_JW = Object.assign({}, BASIC_NAMES, { throwA: '헤드셋 넘기기', slap: '마우스 내려찍기', sp1: '마우스 던지기', sp2: '렉 걸림', sp3: '핑 찍기', sp4: '게이밍 의자 회전', sp5: '시어머니 잔소리 폭격', sp6: '키보드 난타',
   nhp: '키보드 휘두르기', nhk: '리신킥', rank: '랭크 게임', gunggak: '궁 각!', allkill: 'MAX 올킬!!' });
-const NAMES_TY = Object.assign({}, BASIC_NAMES, { throwA: '부케 받아 넘기기', sp1: '부케 토스', sp2: '신랑 입장', sp3: '매, 맹세합니다', sp4: '이, 이마 보지 마!', sp5: '반지 교환',
+const NAMES_TY = Object.assign({}, BASIC_NAMES, { throwA: '부케 받아 넘기기', slide: '턱시도 슬라이딩', sp1: '부케 토스', sp2: '신랑 입장', sp3: '매, 맹세합니다', sp4: '이, 이마 보지 마!', sp5: '반지 교환',
   nhp: '수줍은 따귀', nhk: '구두 밟기', chukga: '축가 메들리', honey: '신혼여행 패키지', cake: 'MAX 웨딩 케이크!!' });
-const NAMES_JH = Object.assign({}, BASIC_NAMES, { throwA: '공손한 업어치기', sp1: '꺾기', sp1x: '꺾기 (사이코)', sp2: '다리 사냥', sp2b: '다리 사냥', sp3: '철창 박기', sp4: '너 지금 나 피격 했냐?', sp4b: '…너 지금 나 피격 했냐?', sp5: '머리 들이받기',
+const NAMES_JH = Object.assign({}, BASIC_NAMES, { throwA: '공손한 업어치기', slap: '수갑 내려치기', sp1: '꺾기', sp1x: '꺾기 (사이코)', sp2: '다리 사냥', sp2b: '다리 사냥', sp3: '철창 박기', sp4: '너 지금 나 피격 했냐?', sp4b: '…너 지금 나 피격 했냐?', sp5: '머리 들이받기',
   trans: '두 얼굴', nhp: '손바닥 치기', nhk: '로우킥', sahyeong: '사형 집행', dive: '철창 다이브', chakhan: 'MAX 착한 줄 알았지?!!', chakhan2: 'MAX 착한 줄 알았지?!!' });
-const NAMES_JN = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기기', sp1: '펜 주사 발사', sp2: '3연발 주사', gaslight: '가스라이팅 걸기', sp3: '사람 관리', sp4: '혈당 스파이크', sp5: '긴 팔 견제', candy: '나 눈 앞이 잘 안 보여..',
+const NAMES_JN = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기기', sp1: '펜 주사 발사', slap: '긴 팔 꿀밤', sp2: '3연발 주사', gaslight: '가스라이팅 걸기', sp3: '사람 관리', sp4: '혈당 스파이크', sp5: '긴 팔 견제', candy: '나 눈 앞이 잘 안 보여..',
   nhp: '서류철 싸대기', nhk: '구두 차기', tuyak: '정기 투약', teukgang: '섭외지 뺏기', deokbun: '한평원 노예들 총 출동!!' });   // 2026-12-21 사용자: 이름 바꿈
-const NAMES_SH = Object.assign({}, BASIC_NAMES, { throwA: '명품 가디건 넘기기', card: '블랙카드', gold: '금괴', sp2: '명품 쇼핑백', sp3: '아빠 찬스', sp4: '롱다리 킥', sp5: '큰 머리 박치기',
+const NAMES_SH = Object.assign({}, BASIC_NAMES, { throwA: '명품 가디건 넘기기', slide: '명품 로퍼 쓸기', card: '블랙카드', gold: '금괴', sp2: '명품 쇼핑백', sp3: '아빠 찬스', sp4: '롱다리 킥', sp5: '큰 머리 박치기',
   nhp: '손목시계 손등치기', nhk: '로퍼 콕', moneyrain: '머니 레인', lifebuy: '넌 얼마냐?', chairman: '회장님 등장' });
 const NAMES_HSB = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기기', sp1: '원샷 굴리기', sp2: '뉴페 불러봐~', sp3: '비틀 스텝', sp4: '건배!', sp5: '여자 찾기', sp5b: '…남자잖아', sp3b: '취권 받아치기!',
   airsp: '하늘에서 여자 찾기', airsp2: '…남자잖아', slap: '취권 팔꿈치', nhp: '술병 콩', nhk: '슬리퍼 차기', cha2: '2차 가자!', cha2b: '2차 가자!', film: 'MAX 필름 끊김!!',
@@ -2366,7 +2372,7 @@ const CHARS = {
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
     pow: 0.89, walk: [1.7, 1.3], stage: true, quote: '더치페이지? …아니다, 오늘은 너가 쏜다!', intro: '더치페이지? 맞은 만큼 각자 내는 거다.', taunt: '더치페이지?', lose: '병원비는… 더치페이지?',
-    help: '<h3>카운터·견제형 — 빠른 동전과 받아치기로 버티기</h3>' + HELP_HEAD + '지갑 지키기 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (지갑 싸대기·정강이 차기)<br>' +
+    help: '<h3>카운터·견제형 — 빠른 동전과 받아치기로 버티기</h3>' + HELP_HEAD + '지갑 지키기 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>영수증 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (지갑 싸대기·정강이 차기)<br>' +
       '동전 굴리기 (아래 장풍: 앉아도 맞고 점프로 넘음, 빠르고 연달아 쏨): ' + K('← ↙ ↓ ↘ →') + '+손<br>더치페이지? (받아치기: 맞으면 반만 받고 돌려줌, 장풍은 못 받음): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>' +
       '오늘은 너가 쏜다! (잡기, 상대 파워 스톡을 빼앗음): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>아까워! (대공): ' + K('→ ↓ ↘') + '+손<br>굴비 한 번 쳐다보기 (파워 게이지 충전, 먹는 동안 무방비): ' + K('↓ ↓') + '+손<br>' +
       '줍줍 (낮게 엎드림, 다음 동전 2개): ' + K('↓ ↓') + '+발<br>굴비 진자 (상대 머리 위에 3초 설치, 앉으면 피함): ' + K('→ ↘ ↓ ↙ ←') + '+발' +
@@ -2378,7 +2384,7 @@ const CHARS = {
     recolor: recolorHue([{ h0: 0, h1: 360, smax: 0.2, smin: 0, vmin: 0.16, vmax: 0.46, to: 356, sSet: 0.7, vMul: 1.7, gray: true }], true),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 90 && R < 0.07) { push(...aiMash(R < 0.035 ? 'a' : 's')); A.wait = 10; return true; } if (dist > 120 && dist < 260 && R < 0.05) { push(...aiSeq([2, 5, 2], 'a')); return true; } return false; },
     pow: 1.02, walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
-    help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·무릎)<br>' +
+    help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·무릎)<br>' +
       '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+손<br>' +
       '게이밍 의자 회전 (대공): ' + K('→ ↓ ↘') + '+손<br>시어머니 잔소리 폭격: 손 버튼 빠르게 5번 (계속 누르면 길어짐)<br>키보드 난타: 발 버튼 빠르게 5번 (계속 누르면 길어짐)' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
@@ -2389,7 +2395,7 @@ const CHARS = {
     recolor: recolorHue([{ h0: 195, h1: 255, smin: 0.18, to: 348, sMul: 1.1, vMul: 1.05 }]),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (o.move === 'jump' && o.air && dist < 110 && R < 0.1) { push(...aiSeq([6, 2, 3], 'd'), { d: 3, b: 'd', n: 30 }); A.wait = 10; return true; } if (dist < 110 && R < 0.04) { push(...aiSeq(HCB, 'a')); return true; } return false; },
     pow: 1.2, walk: [1.8, 1.4], stage: true, quote: '이, 이겼다… 와, 와이프한테 자랑해야지.', intro: '자, 잠깐… 와, 와이프한테 물어볼게.', taunt: '이, 이마 보지 마!', lose: '시, 신혼인데… 와이프한테 혼나겠다…',
-    help: '<h3>돌진 타격형 — 부케로 견제하고 돌진</h3>' + HELP_HEAD + '부케 받아 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (수줍은 따귀·구두 밟기)<br>' +
+    help: '<h3>돌진 타격형 — 부케로 견제하고 돌진</h3>' + HELP_HEAD + '부케 받아 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>턱시도 슬라이딩 (하단, 앉아서 막아야 함): ' + K('↘') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (수줍은 따귀·구두 밟기)<br>' +
       '부케 토스 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손<br>신랑 입장 (돌진 무릎): ' + K('← ↙ ↓ ↘ →') + '+발<br>매, 맹세합니다 (대공, <b>손 버튼을 누르고 있으면</b> 모아서 최대 2배): ' + K('→ ↓ ↘') + '+손<br>' +
       '이, 이마 보지 마! (가까운 상대가 눈부셔서 잠깐 멈춤): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>반지 교환 (잡기): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
@@ -2401,7 +2407,7 @@ const CHARS = {
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 95 && R < (p.psycho ? 0.16 : 0.07)) { push(...(R < 0.04 ? aiSeq(QCF2, 'f') : aiSeq(HCF, 'a'))); return true; } if (dist > 100 && dist < 200 && R < 0.05) { push(...aiSeq([4, 1, 2, 3, 6], 'f')); return true; } return false; },
     pow: 0.72, walk: [2.0, 1.5], stage: true, quote: '괜찮아요? 일어날 수 있어요?', quoteP: '…너 지금 나 피격 했냐?', intro: '잘 부탁해요. 살살 할게요~', taunt: '괜찮아요?', lose: '…다음엔 진짜로 할게요.',
     help: '<h3>잡기형 — 빠르게 붙어서 잡기. 두 얼굴</h3>' + HELP_HEAD + '<span style="color:#f9a">체력이 40% 아래로 떨어지거나 MAX를 쓰면 <b>사이코 얼굴</b>: 잡기 1.4배·나머지 1.1배 (착한 얼굴은 0.85배 대신 빠름)</span><br>' +
-      '공손한 업어치기: 가까이서 ' + K('→') + '+' + K('D') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손바닥 치기·로우킥)<br>' +
+      '공손한 업어치기: 가까이서 ' + K('→') + '+' + K('D') + '<br>수갑 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손바닥 치기·로우킥)<br>' +
       '꺾기 (잡기, 사이코면 두 번): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>철창 박기 (잡기, 화면 끝으로 던짐): 가까이서 ' + K('↓ ↘ → ↓ ↘ →') + '+발<br>' +
       '다리 사냥 (낮게 미끄러져 잡기, 점프로 피함): ' + K('← ↙ ↓ ↘ →') + '+발<br>너 지금 나 피격 했냐? (받아치기): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>머리 들이받기 (대공): ' + K('→ ↓ ↘') + '+손' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
@@ -2413,7 +2419,7 @@ const CHARS = {
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist > 110 && dist < 260 && R < 0.12) { push(...aiSeq(HCF, R < 0.08 || o.confT > 0 ? 'a' : 's')); return true; } if (dist > 80 && dist < 130 && R < 0.08) { push(...aiSeq(QCF2, 'd')); return true; } return false; },
     pow: 1.05, walk: [1.7, 1.4], stage: true, quote: '전부 내 덕분인 거 알지? 난 사람 관리하는 사람이야.', intro: '다들 출근했냐? 니들 돈 버는거 다 내 덕분인거야.', taunt: '니 섭외지도 내 거야.', lose: '난 유기견이 아니야..',
     help: '<h3>최종 보스 · 리치 교란형 — 긴 팔과 펜으로 거리 조절</h3>' + HELP_HEAD + '<span style="color:#7fd0ff">혈당 게이지: 펜을 던질수록 줄고, 바닥나면 휘청이며 사탕을 먹음 (그동안 무방비). 혈당 스파이크로 채움</span><br>' +
-      '어깨동무 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (서류철 싸대기·구두 차기)<br>' +
+      '어깨동무 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>긴 팔 꿀밤 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (서류철 싸대기·구두 차기)<br>' +
       '3연발 주사 (위·가운데·아래, 맞으면 상대가 잠깐 느려짐): ' + K('← ↙ ↓ ↘ →') + '+손<br>가스라이팅 걸기 (맞으면 상대 좌우 방향키가 3초 뒤바뀜): ' + K('← ↙ ↓ ↘ →') + '+발<br>긴 팔 견제: ' + K('↓ ↘ → ↓ ↘ →') + '+손<br>' +
       '혈당 스파이크 (대공, 혈당 회복): ' + K('→ ↓ ↘') + '+손<br>사람 관리 (잡기, 상대 공격 5초 약해짐): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+발' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
@@ -2427,7 +2433,7 @@ const CHARS = {
         if (R < 0.14) { const far = dist > 150; push(...aiSeq([4, 1, 2, 3, 6], far ? (R < 0.09 ? 'a' : 'd') : (dist < 120 ? 's' : 'f'))); return true; } return false; },
     pow: 1.22, walk: [1.7, 1.4], stage: true, quote: '그거 얼마야? 병원비는 내가 살게.', intro: '그거 얼마야? 내가 살게.', taunt: '아빠한테 말해 볼게~', lose: '…아빠한테 말해 볼게…',
     help: '<h3>리치형 캐릭터 — 기다리면 다 해결되는 금수저</h3>' + HELP_HEAD +
-      '명품 가디건 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손목시계 손등치기·로퍼 콕)<br>' +
+      '명품 가디건 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>명품 로퍼 쓸기 (하단, 앉아서 막아야 함): ' + K('↘') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손목시계 손등치기·로퍼 콕)<br>' +
       '금괴 (아래 장풍, 묵직): ' + K('← ↙ ↓ ↘ →') + '+' + K('A') + '<br>블랙카드 (위 장풍, 빠름): ' + K('← ↙ ↓ ↘ →') + '+' + K('D') + '<br>롱다리 킥 (하단): ' + K('← ↙ ↓ ↘ →') + '+' + K('S') + '<br>' +
       '큰 머리 박치기: ' + K('← ↙ ↓ ↘ →') + '+' + K('F') + '<br>명품 쇼핑백: ' + K('→ ↘ ↓ ↙ ←') + '+손<br>' +
       '아빠 찬스 (경호원이 앞으로 떨어짐): ' + K('↓ ↘ → ↓ ↘ →') + '+' + K('A') + ' 가까이 / +' + K('D') + ' 멀리' +
@@ -2438,6 +2444,13 @@ addM2(MOVES_HMH, ['maxsup', 'sp1', 'sp2', 'sp3', 'sp4', 'sup2', 'supA', 'supB'])
 addM2(MOVES_HSB, ['airsp', 'maxsup', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 'supA', 'supB']);
 // 2026-12-20 저녁: 나머지 7명 필살기·초필 사이 그림
 addM2(MOVES_HJ, ['maxsup', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2A', 'supA', 'supB']);
+// 특수기 (2026-12-21 사용자: 나머지 6명도). 새 그림 대신 가드 반격(중단)·앉아 강발(하단) 그림을 빌려 씀
+MOVES_KJH.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 6, { dx: 2, air: 10 }), F('gcounter_3', 6, { dx: 2, air: 6, hit: { r: 74, d: 9, st: 20, oh: true, push: 4 } }), F('gcounter_4', 8, { air: 0 }), F('gcounter_5', 8)] };
+MOVES_JW.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 6, { dx: 2, air: 10 }), F('gcounter_3', 6, { dx: 2, air: 6, hit: { r: 74, d: 9, st: 20, oh: true, push: 4 } }), F('gcounter_4', 8, { air: 0 }), F('gcounter_5', 8)] };
+MOVES_JH.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 6, { dx: 2, air: 10 }), F('gcounter_3', 6, { dx: 2, air: 6, hit: { r: 74, d: 9, st: 20, oh: true, push: 4 } }), F('gcounter_4', 8, { air: 0 }), F('gcounter_5', 8)] };
+MOVES_JN.slap = { f: [F('gcounter_1', 5), F('gcounter_2', 6, { dx: 2, air: 10 }), F('gcounter_3', 6, { dx: 2, air: 6, hit: { r: 74, d: 9, st: 20, oh: true, push: 4 } }), F('gcounter_4', 8, { air: 0 }), F('gcounter_5', 8)] };
+MOVES_TY.slide = { f: [F('crouchatk_5', 4, { dx: 4 }), F('crouchatk_5', 4, { dx: 5 }), F('crouchatk_6', 9, { dx: 3, hit: { r: 96, d: 8, st: 18, low: true, push: 3 } }), F('crouchatk_5', 10)] };
+MOVES_SH.slide = { f: [F('crouchatk_5', 4, { dx: 4 }), F('crouchatk_5', 4, { dx: 5 }), F('crouchatk_6', 9, { dx: 3, hit: { r: 96, d: 8, st: 18, low: true, push: 3 } }), F('crouchatk_5', 10)] };
 addM2(MOVES_KJH, ['gulbi', 'maxsup', 'pend', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 'supA']);
 // 진우 sp2(렉 걸림) 사이 그림: m2_2에 진우가 두 명 겹쳐 잘려서 뺌 (2026-12-20 검사)
 addM2(MOVES_JW, ['maxsup', 'sp1', 'sp3', 'sp4', 'sp5', 'sp6', 'sup2', 'supA']);
