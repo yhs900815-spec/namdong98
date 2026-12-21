@@ -59,6 +59,7 @@
     <kbd>E</kbd> 느리게 보기 &nbsp; <kbd>G</kbd> 초필 게이지 채우기 &nbsp; <kbd>R</kbd> 처음부터 &nbsp; <kbd>C</kbd> 캐릭터 다시 고르기<br>
     <kbd>M</kbd> 소리 켜기·끄기 (처음 키를 누르면 소리 시작) &nbsp; <kbd>T</kbd> 60초 제한 켜기·끄기
     </details>
+    <div style="color:#889;font-size:11px;margin:2px 0">초필살기 대사 목소리는 "타입캐스트"로 만들었어요. (<a href="https://typecast.ai/kr" target="_blank" rel="noopener" style="color:#9ab">typecast.ai/kr</a>)</div>
   </div>
   </div>
 </div>
@@ -1275,7 +1276,7 @@ function reset() {
   timer = roundTime() * 60; rState = roundNo === 1 ? 'intro' : 'ready'; rT = 0; rWinner = -1; lastSec = 99;
   const keepPow = roundNo > 1 && p1 && p2 && p1.cid === pick[0] && p2.cid === pick[1] ? [[p1.pstock, p1.gauge], [p2.pstock, p2.gauge]] : null;   // 2026-12-21 사용자: KOF98처럼 파워 스톡·게이지를 다음 라운드로 이어감
   p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0; warm2P(pick[1]);
-  setMove(p1, 'idle'); setMove(p2, 'idle');
+  setMove(p1, 'idle'); setMove(p2, 'idle'); voiceLoad(pick[0]); voiceLoad(pick[1]);
   if (!NET.on && gameMode === 'practice') p1.pstock = STOCK_MAX; else { p1.pstock = 1; p2.pstock = 1; }
   if (keepPow && !isPractice()) [p1, p2].forEach((p, i) => { p.pstock = Math.max(0, Math.min(STOCK_MAX, keepPow[i][0] || 0)); p.gauge = keepPow[i][1] || 0; });   // 첫 라운드만 1개로 시작
   timerOn = !isPractice();   // 연습 모드: 시간 무한 (2026-12-20 사용자). 다른 모드는 60초 (T로 끄고 켜기는 그 판에서만)
@@ -1350,7 +1351,7 @@ function enterFrame0(p) {
   // 2026-12-20 사용자: 초필(MAX 포함) 대사는 매번, 필살기 대사는 라운드마다 한 번만 (화면이 말풍선으로 난잡해지지 않게)
   const supSay = MV(p)[p.move] && MV(p)[p.move].sup, sayKey = (p === p1 ? 1 : 2) + fr.say;
   if (fr.say && !supSay && saidOnce.has(sayKey)) { /* 이번 라운드에 이미 한 말 */ }
-  else if (fr.say) { if (!supSay) saidOnce.add(sayKey); p.sayB = { t: fr.say, n: 100 }; rec('말풍선 ' + (p === p1 ? 1 : 2) + 'P: ' + fr.say); }   // 2026-12-20 사용자: 기술 대사는 아래 글씨 대신 머리 위 말풍선
+  else if (fr.say) { if (!supSay) saidOnce.add(sayKey); p.sayB = { t: fr.say, n: 100 }; voice(p, fr.say); rec('말풍선 ' + (p === p1 ? 1 : 2) + 'P: ' + fr.say); }   // 2026-12-20 사용자: 기술 대사는 아래 글씨 대신 머리 위 말풍선
   // 홍새별 여자 찾기 대작전: 땅에 있는 상대 머리 위에 하트 조준 (점프·다운 중이면 조준 실패 -> 제자리에서 헛방)
   if (fr.heart) {
     p.lockOn = !['knock', 'getup', 'carried', 'held', 'ko', 'roll'].includes(opp.move) || (opp.move === 'knock' && opp.jugBy === p && (opp.jugUntil || 0) >= frameN);   // 2026-12-21 사용자: 때리는 초필이라 점프 중인 상대도 노림
@@ -1699,6 +1700,25 @@ function drawFog2(a) {
     else if (k === 'game' && i < 1) { ctx.fillStyle = 'rgba(120,200,255,' + pa * 0.25 + ')'; for (let y = (t % 4); y < H; y += 4) ctx.fillRect(0, y, W, 1); }
     else if (k === 'petal' && i < 28) { ctx.fillStyle = 'rgba(255,170,200,' + pa + ')'; ctx.fillRect((r1 + Math.sin(t / 25 + i) * 14 + W) % W, (r2 + t * (0.8 + i % 3 * 0.3)) % H, 3, 2); }
   }
+}
+// 초필 대사 목소리 (2026-12-21 사용자: 타입캐스트 무료 체험 목소리, 출처 표기 필수). 대사 글 -> 파일. ♥ 는 빼고 찾음
+const VOICE_FILES = {"pyo":{"내 아까운 머리털들을 받아라!":"pyo_1.mp3","신고 접수! 대머리 출동!":"pyo_2.mp3","눈물과 함께 날아가라 내 머리털들아..!!":"pyo_3.mp3","불은 내 두피의 땀으로 끄겠어!!":"pyo_4.mp3"},"hyunwoo":{"못생긴 얼굴로 전역 완료!":"hyunwoo_1.mp3","춥다고? 내 얼굴을 봐 따뜻해 질 거야!!":"hyunwoo_2.mp3","5분 얼굴 대기조, 출동!":"hyunwoo_3.mp3","5분 대기조, 못생긴 얼굴 총 출동!!":"hyunwoo_4.mp3"},"hyukjun":{"집이다. 안 나간다.":"hyukjun_1.mp3","돈 없, 싫소다.":"hyukjun_2.mp3","꽁초 처리 좀 해줘라 귀찮다":"hyukjun_3.mp3","꽁초 많이 모아놨으니 니가 대신 치워라.":"hyukjun_4.mp3"},"hanminhee":{"원금 손실!":"hanminhee_1.mp3","떡상!":"hanminhee_2.mp3","떡락…":"hanminhee_3.mp3","…손절입니다~":"hanminhee_4.mp3","…상장 폐지입니다~":"hanminhee_5.mp3","투자금은 잘 받았습니다 꺼억~":"hanminhee_6.mp3"},"hongsaebyeol":{"2차 가자!":"hongsaebyeol_1.mp3","찾았다~♥":"hongsaebyeol_2.mp3","…또 남자잖아!!":"hongsaebyeol_3.mp3","남자!":"hongsaebyeol_4.mp3","또 남자!!":"hongsaebyeol_5.mp3","…오늘도 꽝이네. 소주나 마시자.":"hongsaebyeol_6.mp3","어..나 또 길에서 잔 건가..?":"hongsaebyeol_7.mp3"},"kimjunhwan":{"내 피 같은 돈이다!!":"kimjunhwan_1.mp3","…한 마리는 아까워.":"kimjunhwan_2.mp3","돈은 피보다 소중한 거야!!":"kimjunhwan_3.mp3","…두 두름은 진짜 아까워.":"kimjunhwan_4.mp3"},"jinwoo":{"하암ㅋ 내 피지컬 지리죠?":"jinwoo_1.mp3","궁 각!":"jinwoo_2.mp3","이판은 내가 캐리함ㅋ":"jinwoo_3.mp3","궁각! 니들은 이런거 못하지?ㅋㅋ":"jinwoo_4.mp3"},"taeyoung":{"추, 추, 축가 부르겠습니다…":"taeyoung_1.mp3","추, 축하합니다…":"taeyoung_2.mp3","시, 신혼여행 가실래요?":"taeyoung_3.mp3","이, 이겼다… 케이크 값은 축의금에서…":"taeyoung_4.mp3","신혼여행… 세계 일주로 갑니다!":"taeyoung_5.mp3"},"jonghee":{"…형 집행하겠습니다.":"jonghee_1.mp3","철창으로 모실게요~":"jonghee_2.mp3","괜찮아요? 먼지 묻었어요~":"jonghee_3.mp3","…착한 줄 알았지?":"jonghee_4.mp3","…한 번 더 갈까요?":"jonghee_5.mp3"},"seongho":{"이런 거 처음 보지? 주워가~":"seongho_1.mp3","견적 나왔다~":"seongho_2.mp3","생각보다 싸네?":"seongho_3.mp3","기사님~":"seongho_4.mp3","그거 얼마야? 병원비는 내가 내줄게.":"seongho_5.mp3","일시불로 할게~":"seongho_6.mp3","너 정도면 할인 상품이지~":"seongho_7.mp3","돈은 아직 많아~ 더 주워가!":"seongho_8.mp3","이 동네 통째로 내가 샀다~":"seongho_9.mp3"},"jaewon":{"…딸깍.":"jaewon_1.mp3","인원 많은 섭외지는 나한테 주기로 했잖아":"jaewon_2.mp3","다들 나와!":"jaewon_3.mp3","다들 복귀해. 퇴근은 없다.":"jaewon_4.mp3","섭외지 명단은 두고 가.":"jaewon_5.mp3","…용량 초과. 딸깍, 딸깍, 딸깍.":"jaewon_6.mp3","봤지? 이게 다 내가 키운 노예들이야!":"jaewon_7.mp3"}};
+const VOICE_BUF = {}; let VOICE_PACK = null;
+const voicePack = () => VOICE_PACK || (VOICE_PACK = fetch(SND_DIR + 'voice.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));   // 아티팩트판: 59개를 한 파일로 묶음
+function voiceLoad(cid) {   // 그 캐릭터 목소리를 미리 풀어 둠 (라운드 시작 때)
+  if (!AC || !VOICE_FILES[cid]) return;
+  for (const f of new Set(Object.values(VOICE_FILES[cid]))) {
+    if (VOICE_BUF[f]) continue; VOICE_BUF[f] = 'loading';
+    voicePack().then(pk => pk[f] ? fetch(pk[f]) : fetch(SND_DIR + '목소리/' + f)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(b => AC.decodeAudioData(b)).then(buf => { VOICE_BUF[f] = { buf, start: leadIn(buf) }; }).catch(() => { delete VOICE_BUF[f]; });
+  }
+}
+function voice(p, text) {
+  if (!AC || !soundOn || !p) return;
+  const tab = VOICE_FILES[p.cid], f = tab && (tab[text] || tab[String(text).replace(/♥/g, '') + '♥'] || tab[String(text).replace(/♥+/g, '♥')]); if (!f) return;
+  const v = VOICE_BUF[f]; if (!v || v === 'loading') { voiceLoad(p.cid); return; }
+  if (p.voiceSrc) try { p.voiceSrc.stop(); } catch (e) {}   // 같은 사람이 앞 대사를 아직 말하는 중이면 끊고 새 대사
+  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = v.buf; g.gain.value = 1.6; src.connect(g); g.connect(master); src.start(0, v.start); p.voiceSrc = src;
 }
 function sfx(k) {
   if (!AC || !soundOn) return;
