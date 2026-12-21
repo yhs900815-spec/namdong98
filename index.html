@@ -685,14 +685,14 @@ const MOVES_HSB = Object.assign(pickMoves(), {
   // -> 얼굴 확인 '…또 남자잖아!!' 하트가 깨짐 -> 실망 따귀 왕복 -> 소주병 내려치기. 빗나가면 주저앉아 소주 (빈틈 큼). 데미지 약 15
   yeoja: { sup: true, f: [F('sup2_1', 10, { inv: true, glint: true }), F('sup2_1', 8, { inv: true, heart: true }), F('sup2_2', 12, { inv: true, say: '찾았다~♥' }),
         ...[0, 1, 2, 3, 4, 5, 6, 7].map(() => F('sup2_3', 4, { chase: 14 })),
-        F('sup2_4', 6, { chase: 14, hit: { r: 72, d: 0, st: 0, grabTo: 'yeoja2' } }), F('sup2_5', 16), F('sup2_8', 34)] },
+        F('sup2_4', 6, { chase: 14, hit: { r: 72, d: 0, st: 0, grabTo: 'yeoja2', gb: true, strike: true } }), F('sup2_5', 16), F('sup2_8', 34)] },
   yeoja2: { sup: true, grab: true, f: [F('sup2_4', 12, { carry: [34, 0, 'guardhit_3'] }), F('sup2_5', 14, { carry: [36, 0, 'guardhit_3'], say: '…또 남자잖아!!', heartBreak: true }),
         ...[0, 1, 2, 3, 4, 5].map(i => F(i % 2 ? 'sp5_7' : 'sup2_6', 5, { carry: [36, 0, i % 2 ? 'hitreact_1' : 'hitreact_2'], grab: 2.4 })),
         F('sup2_7', 12, { carry: [38, 0, 'hitreact_3'], grab: 10, release: 'down', quake: 1, fx: ['splash', 2, 6, 40, -60, true] }), F('sup2_8', 30)] },
   // MAX판 헌팅 대실패: 더 빨리 달려감. 하트가 세 번 깨지며 '남자! 남자! 또 남자!!' -> 따귀 더 길게 -> 병 -> 혼자 주저앉아 소주. 데미지 약 26
   hunting: { sup: true, maxsup: true, f: [F('sup2_1', 8, { inv: true, glint: true }), F('sup2_1', 6, { inv: true, heart: true }), F('sup2_2', 10, { inv: true, say: '찾았다~♥♥♥' }),
         ...[0, 1, 2, 3, 4, 5, 6, 7].map(() => F('sup2_3', 3, { chase: 18 })),
-        F('sup2_4', 6, { chase: 18, hit: { r: 76, d: 0, st: 0, grabTo: 'hunting2' } }), F('sup2_5', 16), F('sup2_8', 34)] },
+        F('sup2_4', 6, { chase: 18, hit: { r: 76, d: 0, st: 0, grabTo: 'hunting2', gb: true, strike: true } }), F('sup2_5', 16), F('sup2_8', 34)] },
   hunting2: { sup: true, grab: true, f: [F('sup2_4', 10, { carry: [34, 0, 'guardhit_3'] }),
         F('sup2_5', 10, { carry: [36, 0, 'guardhit_3'], say: '남자!', heartBreak: true }), ...[0, 1, 2, 3].map(i => F(i % 2 ? 'sp5_7' : 'sup2_6', 5, { carry: [36, 0, i % 2 ? 'hitreact_1' : 'hitreact_2'], grab: 2 })),
         F('sup2_5', 10, { carry: [36, 0, 'guardhit_3'], say: '남자!', heartBreak: true }), ...[0, 1, 2, 3].map(i => F(i % 2 ? 'sp5_7' : 'sup2_6', 5, { carry: [36, 0, i % 2 ? 'hitreact_1' : 'hitreact_2'], grab: 2 })),
@@ -957,7 +957,11 @@ MOVES_HMH.sp1.lh = { W: { rec: 0.85 } };
 MOVES_HMH.sp2.lh = { W: { win: 0.75 }, S: { win: 1.4 } };                       // 원금 보장: 약 = 짧게, 강 = 오래 버팀
 MOVES_HMH.sp3.lh = { W: { inv: 1, d: 0.8, rec: 0.8, r: 0.85 }, S: { d: 1.1, hop: 22, hopDx: 1 } };   // 계약 체결: 약 = 제자리·짧게, 강 = 뛰어오르며 (2026-12-20)
 MOVES_HMH.sp4.lh = LH_D;
-MOVES_HSB.slap.f[4].chain = [['sp5', 'sp4'], 'hit', 26];   // 홍새별: 취권 팔꿈치가 맞으면 ↓↘→+발 -> 여자 찾기 / →↓↘+손 -> 건배! (2026-12-20 추가)
+MOVES_HSB.slap.f[4].chain = [['sp5', 'sp4'], 'hit', 26];
+// 2026-12-21 사용자: 여자 찾기 대작전·MAX 헌팅 대실패 = 잡기 말고 때리는 초필, 김갑환처럼 앞으로 나가며 연타
+// 첫 타가 닿으면 상대는 맞는 모습(hitreact)으로 앞에 붙어 밀려나고, 연타하는 동안 홍새별이 앞으로 전진 (따귀 장마다 3px/틱)
+for (const k of ['yeoja2', 'hunting2']) MOVES_HSB[k].f = MOVES_HSB[k].f.map(f => !f.carry ? f : Object.assign({}, f,
+  { carry: [f.carry[0], f.carry[1], f.carry[2] === 'guardhit_3' ? 'hitreact_2' : f.carry[2]] }, f.release ? { dx: 2 } : { dx: f.grab ? 3 : 1.5 }));   // 홍새별: 취권 팔꿈치가 맞으면 ↓↘→+발 -> 여자 찾기 / →↓↘+손 -> 건배! (2026-12-20 추가)
 // 이어 넣기 더 (2026-12-20, 그림 없이): 마지막으로 때리는 장에 chain을 붙임
 function addChain(mv, to, need, t) { let i = -1; mv.f.forEach((f, k) => { if (f.hit) i = k; }); if (i >= 0) mv.f[i].chain = [to, need, t]; }
 addChain(MOVES.overhead, ['hair', 'dash', 'ladder'], 'hit', 26);   // 박근표: 정수리 찍기가 맞으면 -> 최후의 한 가닥 / 출동 박치기 / 사다리 박치기
@@ -1311,8 +1315,7 @@ function enterFrame0(p) {
   else if (fr.say) { if (!supSay) saidOnce.add(sayKey); p.sayB = { t: fr.say, n: 100 }; rec('말풍선 ' + (p === p1 ? 1 : 2) + 'P: ' + fr.say); }   // 2026-12-20 사용자: 기술 대사는 아래 글씨 대신 머리 위 말풍선
   // 홍새별 여자 찾기 대작전: 땅에 있는 상대 머리 위에 하트 조준 (점프·다운 중이면 조준 실패 -> 제자리에서 헛방)
   if (fr.heart) {
-    const airV = p.airMv && p.airMv === p.move;   // 2026-12-21 사용자: 공중 초필은 공중에 뜬 상대도 노림 (맞으면 공중에서 같이 뜬 채로)
-    p.lockOn = (airV || (!opp.air && !(opp.y > 0))) && !['knock', 'getup', 'carried', 'held', 'ko', 'roll'].concat(airV ? [] : ['jump', 'land']).includes(opp.move);
+    p.lockOn = !['knock', 'getup', 'carried', 'held', 'ko', 'roll'].includes(opp.move);   // 2026-12-21 사용자: 때리는 초필이라 점프 중인 상대도 노림
     fxs.push({ k: 'lheart', from: 1, n: 2, per: 8, t: 0, x: opp.x, facing: p.facing, y: GROUND - 150, center: true });
     if (p.lockOn) fxs.push({ k: 'lheart', from: 2, n: 1, per: 50, t: -16, x: opp.x, facing: p.facing, y: GROUND - 150, center: true });   // 달려가는 동안 조준 하트가 떠 있음
     if (!p.lockOn) say('…어디 갔지?');
@@ -1381,12 +1384,12 @@ function step(p) {
   const fr = cur(p), k = spdOf(p);
   if (fr.charge && (INP[p.side].keys['a'] || INP[p.side].keys['d']) && (p.chargeT || 0) < 60) { p.chargeT = (p.chargeT || 0) + 1; if (p.chargeT % 12 === 0) { sfx('tick'); if (fxOn) shake = Math.max(shake, 2); } return; }   // 백태영 매, 맹세합니다: 누르고 있는 동안 떨면서 모음
   if (fr.chase && p.lockOn) { const o = p === p1 ? p2 : p1, dd = Math.abs(o.x - p.x);
-    if (p.airMiss || (fr.airChase && dd <= 57 && !vOk(p, o, { grabTo: 1 }, p.move))) { p.x += fr.chase * k * p.facing; clampX(p);
+    if (p.airMiss || (fr.airChase && dd <= 57 && !vOk(p, o, { grabTo: 1, strike: 1 }, p.move))) { p.x += fr.chase * k * p.facing; clampX(p);
       if (!p.airMiss) { p.airMiss = true; p.fr = p.fr.slice(); const gf = p.fr[p.airG]; if (gf && gf.hit) p.fr[p.airG] = Object.assign({}, gf, { hit: null }); } } else   // 공중 초필이 상대 머리보다 높으면 붙잡지 못하고 그대로 지나감
     if (dd > 56) { p.x += Math.min(fr.chase * k, dd - 56) * (Math.sign(o.x - p.x) || p.facing); clampX(p); }
-    if (fr.airChase && p.airG > p.fi && Math.abs(o.x - p.x) <= 57 && vOk(p, o, { grabTo: 1 }, p.move)) { p.fi = p.airG; p.tick = 0;
-      if (vPos(o) > 10) { p.fr = p.fr.slice(); p.fr[p.airG] = Object.assign({}, p.fr[p.airG], { airTo: null }); } } }   // 조준한 상대에게 달려감 (공중 초필: 닿으면 바로 붙잡기, 공중에서 제자리 달리기 안 함)
-  if (fr.dx) { p.x += fr.dx * k * p.facing * (p.move === 'roll' ? (p.rollDir || 1) : 1) * (p.move === 'knock' ? (p.knockMul || 1) : 1); clampX(p); }
+    if (fr.airChase && p.airG > p.fi && Math.abs(o.x - p.x) <= 57 && vOk(p, o, { grabTo: 1, strike: 1 }, p.move)) { p.fi = p.airG; p.tick = 0; } }   // 조준한 상대에게 달려감 (공중 초필: 닿으면 바로 붙잡기, 공중에서 제자리 달리기 안 함)
+  if (fr.dx) { p.x += fr.dx * k * p.facing * (p.move === 'roll' ? (p.rollDir || 1) : 1) * (p.move === 'knock' ? (p.knockMul || 1) : 1); clampX(p);
+    const o = p === p1 ? p2 : p1; if (o.move === 'carried' && o.carry && o.carry.by === p && fr.carry) { const ox = p.x + p.facing * o.carry.dx, lim = Math.max(WL + 20, Math.min(WR - 20, ox)); if (ox !== lim) p.x -= ox - lim; } }   // 앞으로 밀고 가는 초필: 상대가 벽에 닿으면 멈춤
   if ((p.tick += k) >= fr.t) {
     p.tick = 0; p.fi++;
     if (p.fi >= p.fr.length) {
@@ -1933,8 +1936,8 @@ function resolve0(att, def, h, fromX) {
   // 잡기 타격(포복 태클·집이다): 닿으면 못 막고 잡기 동작으로 넘어감. 점프 중인 상대는 못 잡음
   // gb: 막을 수 있는 잡기 타격 (5분 대기조 출동: 막히면 그냥 막힘)
   if (h.grabTo && !(h.gb && blocking(def, h))) { const airG = att.airMv && att.airMv === att.move && MV(att)[att.move].sup, hh = airG ? Math.round(vPos(att)) : 0, defAir = vPos(def) > 10;
-    if ((def.move === 'jump' || def.move === 'land') && !h.aa && !airG) return; seizeInto(att, def, h.grabTo, h.aa);
-    if (airG && defAir && hh > 10) floatGrab(att, def, hh);   // 공중 초필로 공중에 뜬 상대를 잡음: 그 높이에서 같이 뜬 채로 연타 -> 마지막에 같이 떨어짐
+    if ((def.move === 'jump' || def.move === 'land') && !h.aa && !airG && !h.strike) return; seizeInto(att, def, h.grabTo, h.aa || h.strike);
+    if (airG && hh > 10) floatGrab(att, def, hh, defAir);   // 공중판: 그 높이에서 연타 (뜬 상대는 같이 떠서, 땅에 선 상대는 선 채로) -> 마지막에 내려옴   // 공중 초필로 공중에 뜬 상대를 잡음: 그 높이에서 같이 뜬 채로 연타 -> 마지막에 같이 떨어짐
     sfx('hitL'); impact(def.x, GROUND - 60 - (airG && defAir ? hh : 0), 8, 4, 'hitS'); return; }
   const dir = Math.sign(def.x - fromX) || att.facing;
   if (blocking(def, h)) {
@@ -2028,10 +2031,11 @@ function aaSet(id) {   // 대공기: 각 캐릭터 커맨드 표에서 →↓↘
 function vBand(att, hit, m) {
   const H = fullH(att), A = vPos(att), mv = (MV(att) && MV(att)[m]) || {};
   if (hit.vb) return [A + hit.vb[0] * H, A + hit.vb[1] * H];
-  if (att.airMv && att.airMv === att.move) return hit.grabTo ? [A + 0.3 * H, A + 0.9 * H] : [A - 0.4 * H, A + 0.7 * H];   // 점프에서 이어진 공중 기술: 잡기는 손이 가슴 높이라 상대 몸에 닿아야 함
+  if (att.airMv && att.airMv === att.move) return hit.strike ? [A - 0.1 * H, A + 0.8 * H] : hit.grabTo ? [A + 0.3 * H, A + 0.9 * H] : [A - 0.4 * H, A + 0.7 * H];   // strike: 공중 때리는 초필 (몸이 닿는 높이)   // 점프에서 이어진 공중 기술: 잡기는 손이 가슴 높이라 상대 몸에 닿아야 함
   let top;
   if (hit.aa || aaSet(att.cid).has(m)) top = 1.9;
   else if (hit.low) top = 0.3;
+  else if (hit.strike) top = 1.2;   // 때리는 초필 (첫 타가 닿으면 연타 장면으로 이어짐)
   else if (hit.grabTo || mv.grab) top = 0.25;   // 땅에서 붙잡는 기술: 땅에 있는 상대만 (점프로 피함)
   else if (mv.normal) top = NORMAL_TOP[m] || 0.9;
   else if (mv.sup) top = 1.2;
@@ -2063,15 +2067,16 @@ function psychoOn(p, why) {
   if (why === 'low' && MV(p).trans && actionable(p)) setMove(p, 'trans');
 }
 // 공중 잡기 연타 (2026-12-21 사용자: 김갑환처럼 공중에 뜬 상대는 공중에서 맞음): 놓아 주는 장 앞까지 높이 hh 유지, 그 앞에 같이 떨어지는 장을 하나 끼움
-function floatGrab(p, o, hh) {
+function floatGrab(p, o, hh, oAir) {
+  const ody = oAir ? -hh : 0;
   const f = p.fr, ri = f.findIndex(x => x.release); if (ri <= 0) return;
   const out = [];
   f.forEach((x, i) => {
-    if (i < ri) out.push(Object.assign({}, x, { air: hh }, x.carry ? { carry: [x.carry[0], -hh, x.carry[2]] } : {}));
-    else if (i === ri) { const pv = f[i - 1]; out.push(Object.assign({}, pv, { t: 8, grab: null, say: null, heartBreak: null, air: hh, airTo: 0, fallSync: true, carry: [x.carry ? x.carry[0] : 36, 0, x.carry ? x.carry[2] : 'hitreact_3'] })); out.push(x); }
+    if (i < ri) out.push(Object.assign({}, x, { air: hh }, x.carry ? { carry: [x.carry[0], ody, x.carry[2]] } : {}));
+    else if (i === ri) { const pv = f[i - 1]; out.push(Object.assign({}, pv, { t: 8, grab: null, say: null, heartBreak: null, air: hh, airTo: 0, fallSync: oAir, carry: [x.carry ? x.carry[0] : 36, 0, x.carry ? x.carry[2] : 'hitreact_3'] })); out.push(x); }
     else out.push(x);
   });
-  p.fr = out; if (o.carry) o.carry.dy = -hh;
+  p.fr = out; if (o.carry) o.carry.dy = ody;
 }
 // 붙잡기: grabber가 victim을 잡고 move 동작으로 넘어감 (반격기·잡기 타격 공통)
 function seizeInto(grabber, victim, move, aa) {
@@ -2320,7 +2325,7 @@ function startAirSup(p, o, m) {
   const c0 = p.fr.findIndex(f => f.chase), g = p.fr.findIndex(f => f.hit); if (c0 <= 0 || g < c0 || !h) return;
   // 2026-12-21 4차 사용자: 대각선 말고 일직선 -> 날아가는 동안 높이 그대로(수평), 붙잡는 장면에서만 땅으로 내려옴
   p.fr = p.fr.map((f, i) => { if (i < c0) return Object.assign({}, f, { air: h }, i ? { t: Math.max(2, Math.round(f.t * 0.5)) } : {});   // 떠 있는 두리번은 절반으로
-    if (i < g) return Object.assign({}, f, { air: h, airChase: true }); if (i === g) return Object.assign({}, f, { air: h, airTo: 0 }); return f; });
+    if (i < g) return Object.assign({}, f, { air: h, airChase: true }); if (i === g) return Object.assign({}, f, { air: h }); if (i === g + 1) return Object.assign({}, f, { air: h, airTo: 0 }); return f; });
   p.airG = g;
 }
 // 공중 필살기 (홍새별 하늘에서 여자 찾기): 점프 중 ↓↘→+발. 지금 높이에서 시작하도록 높이를 맞춤
@@ -2454,7 +2459,7 @@ const CHARS = {
       '<b>삼각 점프</b> (홍새별만): 벽 쪽으로 점프해 벽에 닿으면 반대쪽 대각선 위 ' + K('↖') + '/' + K('↗') + ' → 벽을 차고 한 번 더 뜀 (그 뒤 점프 공격·하늘에서 여자 찾기 가능)<br>' +
       '<b>공중 필살기</b> 하늘에서 여자 찾기: 점프 중 ' + K('← ↙ ↓ ↘ →') + '+발 (빗나가면 엎어져서 빈틈 큼)' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 취권 팔꿈치가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+발 → 여자 찾기, 또는 ' + K('→ ↓ ↘') + '+손 → 건배!' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
-      '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (땅에 있는 상대면 거리 상관없이 달려감, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · 점프 중에는 ' + K('↓ ↙ ← →') + '+손 (그 높이 그대로 상대에게 일직선으로 날아감)<br>MAX 헌팅 대실패: MAX 중 같은 커맨드 (점프 중에도 ' + K('↓ ↙ ← →') + '+손). 공중에 뜬 상대를 잡으면 공중에서 같이 뜬 채로 때림<h3>콤보</h3>가까이 D가 맞으면 A: 살짝 뛰어 돌려차기 (떠 있어서 하단은 안 맞음) → 초필로 캔슬' },
+      '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (상대에게 거리 상관없이 달려가 앞으로 밀고 나가며 연타, 막을 수 있음): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · 점프 중에는 ' + K('↓ ↙ ← →') + '+손 (그 높이 그대로 상대에게 일직선으로 날아감)<br>MAX 헌팅 대실패: MAX 중 같은 커맨드 (점프 중에도 ' + K('↓ ↙ ← →') + '+손). 공중판은 그 높이에서 연타 (공중에 뜬 상대는 같이 떠서, 땅에 선 상대는 선 채로 맞음)<h3>콤보</h3>가까이 D가 맞으면 A: 살짝 뛰어 돌려차기 (떠 있어서 하단은 안 맞음) → 초필로 캔슬 (그 높이에서 공중판으로 나감)' },
   kimjunhwan: { comic: true, m2: { gulbi: 6, maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, gulbi: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
@@ -2886,7 +2891,8 @@ function control(p1, p2, fight) {
       const linkHit = cmdLink && !p1.blkC && inHitstun(p2);
       const fromHop = p1.cid === 'hongsaebyeol' && p1.move === 'lk' && p1.cmdLink && !p1.blkC && inHitstun(p2);
       if (hopLink) { hopKick(p1, p2); const ft = firstHitTicks(p1, p2, p1.move); if (ft != null) extendStun(p2, ft + 3); } else
-      startMove(p1, p2, m);
+      if (fromHop && (m === 'yeoja' || m === 'hunting')) { p1.y = Math.max(30, Math.round(vPos(p1))); startAirSup(p1, p2, m); }   // 2026-12-21 사용자: 살짝 뜬 돌려차기에서 캔슬하면 초필도 그 높이(공중)에서 나감
+      else startMove(p1, p2, m);
       if (fromHop && MV(p1)[m] && MV(p1)[m].sup) { const gi = p1.fr.findIndex(f => f.hit); if (gi > 0) extendStun(p2, p1.fr.slice(0, gi).reduce((a, f) => a + f.t, 0) + 3); }   // 돌려차기 -> 초필: 붙잡을 때까지 경직 이어짐 (진짜 콤보)
       if (linkHit) { p1.cmdLink = true; const ft = firstHitTicks(p1, p2, m); if (ft != null) extendStun(p2, ft + 3); }   // 특수기 첫 타가 닿을 때까지 경직 늘림
     }
