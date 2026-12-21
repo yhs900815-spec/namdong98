@@ -1,0 +1,28 @@
+﻿남동 파이터즈 '98 - 사용한 음원 (모두 CC0 1.0, 상업적 사용 가능, 출처 표기 의무 없음)
+라이선스는 2026-12-19에 OpenGameArt 공식 페이지에서 확인함.
+
+hitS_*, hitL_*, hitSP_*  : "37 hits/punches" - Independent.nu (올린 사람 qubodup)  https://opengameart.org/content/37-hitspunches
+block_*                  : "10 Impact/Shield Blocks" - StarNinjas                 https://opengameart.org/content/10-impactshield-blocks
+whoosh_*, whooshH_*      : "Swishes Sound Pack" - artisticdude                   https://opengameart.org/content/swishes-sound-pack
+boom, ko, go, thud       : "100 CC0 SFX" - rubberduck                             https://opengameart.org/content/100-cc0-sfx
+bgm                      : "Urban Battle" - MintoDog                              https://opengameart.org/content/urban-battle
+
+원본 파일은 원본\ 폴더에 그대로 있음.
+
+== 장면별 배경음악 (bgm\ 폴더, 2026-12-20 추가) ==
+모두 CC0 1.0 (상업적 사용 가능, 출처 표기 의무 없음). 2026-12-20에 OpenGameArt 공식 페이지에서 라이선스 확인.
+받은 원본은 원본\bgm_20261220\ 에 그대로 있음. 게임에서는 대전 상대(2P) 배경의 곡이 나옴.
+
+bgm\select.mp3       선택 화면·엔딩 : "Oldschool Action Theme" (Oldschool Main.mp3) - Joth          https://opengameart.org/content/oldschool-action-theme
+bgm\pyo.mp3          박근표 소방서   : "JRPG Epic Rock Battle Theme #1" (loop) - HydroGene      https://opengameart.org/content/jrpg-epic-rock-battle-theme-1
+bgm\hyunwoo.ogg      박현우 연병장   : "Some Militaristic Tune" - Spring Spring                https://opengameart.org/content/some-militaristic-tune
+bgm\hyukjun.ogg      최혁준 옥상     : "The Groove" - section31                                https://opengameart.org/content/the-groove
+bgm\hanminhee.ogg    한민희 사무실   : "Wednesday Night [Funk Fusion]" - Zane Little Music     https://opengameart.org/content/wednesday-night-funk-fusion
+bgm\hongsaebyeol.mp3 홍새별 포장마차 : "Pirate's Orchestra" - Dizzy Crow                       https://opengameart.org/content/pirates-orchestra-208
+bgm\kimjunhwan.ogg   김준환 밤 골목  : "Funky Hip Hop Lofi Jam" - omfgdude                     https://opengameart.org/content/funky-hip-hop-lofi-jam
+bgm\jinwoo.ogg       이진우 PC방     : "Apple Cider" - Zane Little Music                       https://opengameart.org/content/apple-cider
+bgm\taeyoung.ogg     백태영 결혼식장 : "Victory or Wedding Music with Bells C64 Style" - skrjablin (CC-BY 3.0과 CC0 중 CC0로 씀)  https://opengameart.org/content/victory-or-wedding-music-with-bells-c64-style
+bgm\jonghee.wav      윤종희 파이트클럽: "Fight for Better Future [Rock/Metal]" - nene          https://opengameart.org/content/fight-for-better-future-rockmetal
+bgm\seongho.ogg      김성호 대저택   : "Hope (Orchestral battle music)" - MintoDog             https://opengameart.org/content/hopeorchestral-battle-music
+bgm\jaewon.mp3       정재원 (보스)   : "Technovillain" - Joth                                  https://opengameart.org/content/technovillain-0
+bgm\default.ogg      전용 곡 없는 배경: 위의 "Urban Battle" - MintoDog (bgm.ogg와 같은 파일)
