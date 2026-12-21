@@ -1379,8 +1379,11 @@ const spdOf = p => p.slowT > 0 && p.move !== 'knock' && p.move !== 'ko' ? 0.7 : 
 function step(p) {
   const fr = cur(p), k = spdOf(p);
   if (fr.charge && (INP[p.side].keys['a'] || INP[p.side].keys['d']) && (p.chargeT || 0) < 60) { p.chargeT = (p.chargeT || 0) + 1; if (p.chargeT % 12 === 0) { sfx('tick'); if (fxOn) shake = Math.max(shake, 2); } return; }   // 백태영 매, 맹세합니다: 누르고 있는 동안 떨면서 모음
-  if (fr.chase && p.lockOn) { const o = p === p1 ? p2 : p1, dd = Math.abs(o.x - p.x); if (dd > 56) { p.x += Math.min(fr.chase * k, dd - 56) * (Math.sign(o.x - p.x) || p.facing); clampX(p); }
-    if (fr.airChase && p.airG > p.fi && Math.abs(o.x - p.x) <= 57) { p.fi = p.airG; p.tick = 0; } }   // 조준한 상대에게 달려감 (공중 초필: 닿으면 바로 붙잡기, 공중에서 제자리 달리기 안 함)
+  if (fr.chase && p.lockOn) { const o = p === p1 ? p2 : p1, dd = Math.abs(o.x - p.x);
+    if (p.airMiss || (fr.airChase && !vOk(p, o, { grabTo: 1 }, p.move))) { p.x += fr.chase * k * p.facing; clampX(p);
+      if (!p.airMiss) { p.airMiss = true; p.fr = p.fr.slice(); const gf = p.fr[p.airG]; if (gf && gf.hit) p.fr[p.airG] = Object.assign({}, gf, { hit: null }); } } else   // 공중 초필이 상대 머리보다 높으면 붙잡지 못하고 그대로 지나감
+    if (dd > 56) { p.x += Math.min(fr.chase * k, dd - 56) * (Math.sign(o.x - p.x) || p.facing); clampX(p); }
+    if (fr.airChase && p.airG > p.fi && Math.abs(o.x - p.x) <= 57 && vOk(p, o, { grabTo: 1 }, p.move)) { p.fi = p.airG; p.tick = 0; } }   // 조준한 상대에게 달려감 (공중 초필: 닿으면 바로 붙잡기, 공중에서 제자리 달리기 안 함)
   if (fr.dx) { p.x += fr.dx * k * p.facing * (p.move === 'roll' ? (p.rollDir || 1) : 1) * (p.move === 'knock' ? (p.knockMul || 1) : 1); clampX(p); }
   if ((p.tick += k) >= fr.t) {
     p.tick = 0; p.fi++;
@@ -1473,7 +1476,7 @@ function checkJumpHit(p, def) {
   const a = p.atk;
   if (!a || a.done || a.t < 4 || p.y > 75) return;   // 점프 공격은 착지할 때까지 판정 유지 (KOF처럼)
   const dist = (def.x - p.x) * p.facing;
-  if (dist > -14 && dist < a.hit.r) { a.done = true; resolve(p, def, a.hit, p.x); }
+  if (dist > -14 && dist < a.hit.r && vOk(p, def, { vb: [-0.3, 0.7] }, 'jump')) { a.done = true; resolve(p, def, a.hit, p.x); }   // 높이: 발 아래 키의 0.3배 ~ 머리 위 (공중끼리도 높이가 맞아야 맞음)
 }
 function clampX(p) { p.x = Math.max(WL + 26, Math.min(WR - 26, p.x)); }   // 벽: 줌으로 넓어진 화면 끝
 
@@ -1999,13 +2002,49 @@ function resolve0(att, def, h, fromX) {
 // 몸집 배율 (최혁준 1.12): 공격 거리는 배율만큼 길게, 몸이 큰 쪽은 그만큼 더 잘 맞음
 const szOf = p => (p && p.ch && p.ch.size) || 1;
 const bodyB = p => Math.round((szOf(p) - 1) * 30);
+// ---- 높이 판정 (2026-12-21 사용자: 모든 공격에. 전에는 가로 거리만 봐서 머리 위로 지나가도 맞았음) ----
+// 공격마다 위아래로 닿는 범위(공격하는 사람 발 높이 + 키의 몇 배)와, 맞는 사람의 몸(발 높이 ~ 키, 앉으면 0.76배)이 겹쳐야 맞음
+const BODY_H = { pyo: 121, hyunwoo: 109, hyukjun: 139, hanminhee: 118, hongsaebyeol: 114, kimjunhwan: 112, jinwoo: 110, taeyoung: 112, jonghee: 100, seongho: 131, jaewon: 122 };   // 서 있는 그림의 보이는 키(px, 2026-12-21 잼)
+const fullH = p => (BODY_H[p.cid] || 115) * 0.92;
+const bodyH = p => fullH(p) * (crouching(p) ? 0.76 : 1);
+function vPos(p) {
+  if (p.move === 'jump' || p.move === 'land' || p.air) return p.y || 0;
+  const fr = cur(p); if (fr && fr.air != null) return fr.airTo != null ? fr.air + (fr.airTo - fr.air) * Math.min(1, (p.tick || 0) / fr.t) : fr.air;
+  return p.y || 0;
+}
+const NORMAL_TOP = { lp: 0.8, lk: 0.75, hp: 0.95, hk: 0.95, nhp: 0.9, nhk: 0.85, clp: 0.5, chp: 0.6, clk: 0.3, chk: 0.3 };
+const AA_CACHE = {};
+function aaSet(id) {   // 대공기: 각 캐릭터 커맨드 표에서 →↓↘ 로 나가는 기술
+  if (AA_CACHE[id]) return AA_CACHE[id];
+  const set = new Set(), src = String(CHARS[id] && CHARS[id].decide || ''); let m; const re = /match\(\[6, 2, 3\], 42\)\) return '(\w+)'/g;
+  while ((m = re.exec(src))) set.add(m[1]);
+  return (AA_CACHE[id] = set);
+}
+function vBand(att, hit, m) {
+  const H = fullH(att), A = vPos(att), mv = (MV(att) && MV(att)[m]) || {};
+  if (hit.vb) return [A + hit.vb[0] * H, A + hit.vb[1] * H];
+  if (att.airMv && att.airMv === att.move) return hit.grabTo ? [A + 0.3 * H, A + 0.9 * H] : [A - 0.4 * H, A + 0.7 * H];   // 점프에서 이어진 공중 기술: 잡기는 손이 가슴 높이라 상대 몸에 닿아야 함
+  let top;
+  if (hit.aa || aaSet(att.cid).has(m)) top = 1.9;
+  else if (hit.low) top = 0.3;
+  else if (hit.grabTo || mv.grab) top = 0.25;   // 땅에서 붙잡는 기술: 땅에 있는 상대만 (점프로 피함)
+  else if (mv.normal) top = NORMAL_TOP[m] || 0.9;
+  else if (mv.sup) top = 1.2;
+  else top = 0.95;
+  return [-Infinity, A + top * H];
+}
+function vOk(att, def, hit, m) {
+  if (def.move === 'carried' || def.move === 'held') return true;
+  const [lo, hi] = vBand(att, hit, m), D = vPos(def);
+  return hi >= D && lo <= D + bodyH(def);
+}
 function checkHit(att, def) {
   const fr = cur(att);
   if (!fr.hit) return;
   const key = fr.hit.every ? att.fi + '_' + Math.floor(att.tick / fr.hit.every) : att.fi;   // every: 여러 번 때리는 판정
   if (att.hits[key]) return;
   const dist = (def.x - att.x) * att.facing;
-  if (dist > -12 * szOf(def) && dist < fr.hit.r * szOf(att) + bodyB(def)) { att.hits[key] = true; resolve(att, def, fr.hit, att.x); }
+  if (dist > -12 * szOf(def) && dist < fr.hit.r * szOf(att) + bodyB(def) && vOk(att, def, fr.hit, att.move)) { att.hits[key] = true; resolve(att, def, fr.hit, att.x); }
 }
 
 // 윤종희 두 얼굴: 사이코 얼굴로 (low = 체력 40% 아래, 라운드 끝까지 / max = MAX 동안만)
@@ -2260,7 +2299,7 @@ function decideHSB(p, o) {
 // 암전·두리번 동안 그 높이에 떠 있다가, 달려가는 구간에서 상대 쪽으로 한 직선(대각선 아래)으로 날아가 붙잡을 때 땅에 닿음
 function startAirSup(p, o, m) {
   const h = Math.max(0, Math.round(p.y || 0)); p.y = 0; p.vy = 0; p.air = false; p.atk = null; p.vx = 0;
-  startMove(p, o, m);
+  startMove(p, o, m); p.airMv = m;
   const c0 = p.fr.findIndex(f => f.chase), g = p.fr.findIndex(f => f.hit); if (c0 <= 0 || g < c0 || !h) return;
   // 2026-12-21 4차 사용자: 대각선 말고 일직선 -> 날아가는 동안 높이 그대로(수평), 붙잡는 장면에서만 땅으로 내려옴
   p.fr = p.fr.map((f, i) => { if (i < c0) return Object.assign({}, f, { air: h }, i ? { t: Math.max(2, Math.round(f.t * 0.5)) } : {});   // 떠 있는 두리번은 절반으로
@@ -2270,7 +2309,7 @@ function startAirSup(p, o, m) {
 // 공중 필살기 (홍새별 하늘에서 여자 찾기): 점프 중 ↓↘→+발. 지금 높이에서 시작하도록 높이를 맞춤
 function startAirSp(p, o) {
   const h = Math.max(30, p.y || 0); p.y = 0; p.air = false; p.atk = null; p.vx = 0;
-  startMove(p, o, 'airsp');
+  startMove(p, o, 'airsp'); p.airMv = 'airsp';
   p.fr = p.fr.map(f => f.air ? Object.assign({}, f, { air: Math.round(f.air * h / 70) }) : f);
   // 날아가는 거리 (2026-12-20 사용자: 삼각 점프 뒤 끝에 있는 상대가 안 맞음): 강발 = 앞쪽 화면 끝까지, 약발 = 화면 가운데까지 (가운데를 지났으면 짧게 60px)
   const end = p.facing > 0 ? WR - 26 : WL + 26, mid = (WL + WR) / 2;
@@ -2715,7 +2754,7 @@ function extendStun(o, need) {
 }
 const CMD_NORMALS = ['overhead', 'slide', 'slap', 'stomp'], NEAR_HEAVY = ['nhp', 'nhk'];   // 특수기 / 근접 강손·강발
 function startMove(p, o, m) {
-  p.cmdLink = false;
+  p.cmdLink = false; p.airMv = null; p.airMiss = false;
   p.strong = !!btnBuf && (btnBuf.b === 'c' || btnBuf.b === 'v');   // 강손·강발로 쓴 기술인지 (장풍 속도 등)
   if ((p.canCancel || p.chained) && !MV(p)[m].normal && !MV(p)[m].sup && inHitstun(o)) {
     const ft = firstHitTicks(p, o, m);
@@ -3331,7 +3370,8 @@ function update() {
     if (cur(tgt).absorb && Math.abs(pr.x - tgt.x) < (pr.r || 26) + 10 && pr.life > 0 && pr.facing === -tgt.facing) {
       pr.life = 0; tgt.bonus = 1; impact(tgt.x + tgt.facing * 22, GROUND - 80, 6, 2, 'block'); sfx('block'); say('원금 회수! 다음 현금 살포가 세짐'); setMove(tgt, 'sp2ok'); continue;
     }
-    if (Math.abs(pr.x - tgt.x) < (pr.r || 26) + bodyB(tgt) && pr.life > 0 && !cur(tgt).inv && tgt.move !== 'carried' && !(pr.high && crouching(tgt)) && !(pr.low && tgt.y > 14)) {
+    const ph = -(pr.y || -70), pv = (pr.r || 26) * 0.6, tH = vPos(tgt);   // 높이 판정: 장풍 높이 ± 반지름 0.6배 와 몸이 겹쳐야 (높이 뛰어 넘으면 안 맞음)
+    if (Math.abs(pr.x - tgt.x) < (pr.r || 26) + bodyB(tgt) && pr.life > 0 && !cur(tgt).inv && tgt.move !== 'carried' && !(pr.high && crouching(tgt)) && !(pr.low && tgt.y > 14) && ph - pv <= tH + bodyH(tgt) && ph + pv >= tH) {
       pr.life = 0; const hp0 = tgt.hp; resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 3, proj: true, sup: pr.pow >= 2, low: !!pr.low, kd: !!pr.kd }, pr.x - pr.facing * 30);
       if (pr.slow && tgt.hp < hp0) { if (!(tgt.slowT > 0)) tgt.slowT = pr.slow;   // 이미 느려진 중이면 시간 다시 늘리지 않음 (겹치지 않게)
         fxs.push({ k: 'pspark', from: 1, n: 2, per: 6, t: 0, x: tgt.x, facing: 1, y: GROUND - 80, center: true }); }   // 정재원 펜: 맞으면 잠깐 느려짐
