@@ -987,7 +987,7 @@ const jugFollow = (p, m) => !!JUG[p.cid] && JUG[p.cid].f.some(n => m === n || m.
 const jugOK = (att, def) => def.move === 'knock' && def.jugBy === att && (def.jugUntil || 0) >= frameN && vPos(def) > 6 && jugFollow(att, att.move) && ((def.jugLeft || 0) > 0 || def.jugMv === jugKey(att));
 function launchUp(att, def) {
   setFrames(def, 'knock', LAUNCH(), false, 'idle'); def.knockMul = 1;
-  def.jugUntil = frameN + 60; def.jugBy = att; def.jugLeft = att.maxT > 0 ? 2 : 1; def.jugMv = null;
+  def.jugUntil = frameN + 60; def.jugBy = att; def.jugAt = frameN; def.jugLeft = att.maxT > 0 ? 2 : 1; def.jugMv = null;
   att.chainTo = { to: JUG[att.cid].f.filter(n => !/^rk[23]$/.test(n)), need: 'any', until: frameN + 45, from: att.move };   // 띄운 기술에서 바로 초필로 캔슬해 추가타
 }
 const rkNext = p => chainOn(p, 'rk3') && rkTouched(p) ? 'rk3' : chainOn(p, 'rk2') && rkTouched(p) ? 'rk2' : null;   // 앞 단이 맞거나 막혔을 때만 다음 단
@@ -2217,6 +2217,7 @@ function decideHMH(p, o) {
 function decideKJH(p, o) {
   const k = btnInfo(p); if (!k) return null;
   const { b, punch, d } = k, near = nearOf(p, o, 72);
+  if (b === 'z' && d === 6 && chainOn(p, 'slap') && !match(SUPER, SUPW)) return 'slap';   // 공중 추가타: 아까워! 직후 →+A 는 아까워! 커맨드가 남아 있어도 영수증 내려치기
   if (punch) {
     const grabbable = Math.abs(o.x - p.x) < 100 && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'hanpun' : 'jeogeum';   // 저금통 폭발 / MAX 한 푼도 못 줘
@@ -3004,6 +3005,11 @@ function aiBits(i) {
   const p = i ? p2 : p1, o = i ? p1 : p2, A = AI[i] || (AI[i] = { plan: [], wait: 0, hold: 0 });
   if (rState !== 'fight') { A.plan = []; A.wait = 20; return 0; }
   if (p.techF != null && frameN - p.techF >= 4 && frameN - p.techF <= 8 && A.techTry !== p.techF) { A.techTry = p.techF; if (Math.random() < [0, 0.1, 0.2, 0.3, 0.45, 0.6][cpuLv]) return 1 << AIB.d; }   // CPU 잡기 풀기
+  // 공중 추가타 (2026-12-21 사용자: CPU도 쓰게): 띄운 상대가 뜨면 레벨에 따라 곧바로 추가타 커맨드
+  if (o.move === 'knock' && o.jugBy === p && (o.jugUntil || 0) >= frameN && o.jugAt != null && A.jugSeen !== o.jugAt) {
+    A.jugSeen = o.jugAt; const seq = aiJugSeq(p);
+    if (seq && Math.random() < [0, 0.15, 0.3, 0.5, 0.7, 0.85][cpuLv]) { A.plan = seq; A.wait = 0; A.hold = 0; }
+  }
   if (p.move === 'dizzy') return (frameN % 4 < 2 ? 1 << (4 + ((frameN >> 2) % 4)) : 0) | aiDirBits(p, (frameN >> 3) % 2 ? 4 : 6);   // 기절: 연타
   // 점프 공격: 내려오기 시작하면 강발
   if (A.jumpAtk && p.move === 'jump' && p.air && p.vy < 2) { A.jumpAtk = false; return 1 << AIB[Math.random() < 0.5 ? 'f' : 'd']; }
@@ -3011,6 +3017,14 @@ function aiBits(i) {
   if (A.wait > 0) { A.wait--; return A.hold ? aiDirBits(p, A.hold) : 0; }
   aiThink(p, o, A);
   return A.hold ? aiDirBits(p, A.hold) : 0;
+}
+// 공중 추가타 입력: 방향 1틱씩 빠르게 (띄운 기술이 끝나기 전에 넣어 둠)
+function aiJugSeq(p) {
+  const fast = (dirs, btn) => [...dirs.map(d => ({ d, n: 1 })), { d: dirs[dirs.length - 1], b: btn, n: 2 }, { d: 5, n: 1 }];
+  if (p.cid === 'jonghee') return [...fast([2, 1, 4], 'a'), { d: 5, n: 9 }, ...fast([2, 1, 4], 'a'), { d: 5, n: 9 }, ...fast([2, 1, 4], 'a')];   // 3단 연행 (단마다 커맨드 다시)
+  if (p.cid === 'kimjunhwan') return [{ d: 6, n: 1 }, { d: 6, b: 'a', n: 2 }, { d: 6, n: 12 }, { d: 5, n: 1 }];   // 김준환: 영수증 내려치기가 굴비 한 두름보다 잘 들어감 (→를 눌러 둔 채)
+  if (p.pstock >= 1 || p.maxT > 0) return fast(SUPER, ['hyukjun', 'hongsaebyeol', 'taeyoung', 'seongho', 'jaewon'].includes(p.cid) ? 'a' : 's');
+  return null;
 }
 function aiThink(p, o, A) {
   const L = cpuLv, R = Math.random, dist = Math.abs(o.x - p.x), push = (...st) => A.plan.push(...st);
