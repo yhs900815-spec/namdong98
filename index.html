@@ -101,13 +101,15 @@ const SPR = {};           // SPR[캐릭터] = [1P 그림, 2P(색 바꾼) 그림]
 const FX = {};            // 이펙트 그림 (캐릭터와 따로)
 
 // ---------- 불러오기 ----------
+const PRE_DONE = true;   // 배포판(build_publish.py)에서 true: 윤종희 살색을 빌드 때 미리 칠해 둠 (2026-12-21 처음 버벅임)
 // 아티팩트판: 그림은 packs/ 묶음에서 꺼냄 (없으면 원래 주소)
 let PACK_IDX = null; const PACKS = {};
 // 실패하면 1.5초 쉬고 다시 받음 (4번까지). 끝내 실패한 묶음은 기억하지 않아 다음에 또 시도 (2026-12-21)
 const fetchJ = (u, n = 4) => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }).catch(e => n > 1 ? new Promise(w => setTimeout(w, 1500)).then(() => fetchJ(u, n - 1)) : Promise.reject(e));
 const packIdx = () => PACK_IDX || (PACK_IDX = fetchJ('packs/index.json').catch(() => { PACK_IDX = null; return {}; }));
 const packGet = n => PACKS[n] || (PACKS[n] = fetchJ('packs/p' + n + '.json').catch(() => { delete PACKS[n]; return {}; }));
-const loadImg0 = src => new Promise(async res => { let s = src; try { const k = decodeURI(src).replace(/^(\.\.?\/)+/, ''), ix = await packIdx(); if (k in ix) { const pk = await packGet(ix[k]); if (pk[k]) s = pk[k]; } } catch (e) {} const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = s; });
+let FOOT_IDX = null; const footIdx = () => FOOT_IDX || (FOOT_IDX = fetchJ('packs/foot.json').catch(() => { FOOT_IDX = null; return {}; }));
+const loadImg0 = src => new Promise(async res => { let s = src, ft; try { const k = decodeURI(src).replace(/^(\.\.?\/)+/, ''), ix = await packIdx(); if (k in ix) { const [pk, fm] = await Promise.all([packGet(ix[k]), footIdx()]); if (pk[k]) s = pk[k]; ft = fm[k]; } } catch (e) {} const im = new Image(); im.onload = () => { if (ft != null) im._foot = ft; res(im); }; im.onerror = () => res(null); im.src = s; });
 // 불러오기 진행률 (2026-12-21 사용자: 친구가 '불러오는 중'에서 멈춤 -> 몇 % 받았는지 보여 줌)
 const LOADN = { all: 0, done: 0, on: true };
 function loadProg() { if (!LOADN.on) return; const el = document.getElementById('msg'); if (el) el.textContent = '불러오는 중… ' + Math.floor(100 * LOADN.done / Math.max(1, LOADN.all)) + '% (처음 한 번은 1~2분 걸릴 수 있어요)'; }
@@ -146,21 +148,23 @@ function loadGateMsg() { gateOn = true; for (const id of pick) ensureChar(id); i
 function loadGateDone() { if (!gateOn) return; gateOn = false; if (msgEl && /^캐릭터 그림 받는 중|^상대가 캐릭터 그림/.test(msgEl.textContent)) msgEl.textContent = ''; }
 function loadUI(id) {   // 얼굴·선택 화면 그림 (없어도 게임은 돌아가게)
   const c = CHARS[id], ps = [];
-  ps.push(loadImg(c.base + 'ui/portrait.png').then(im => { if (im && c.pre) im = c.pre(im); c.ui = im ? [im, c.recolor(im)] : [null, null]; }));
+  ps.push(loadImg(c.base + 'ui/portrait.png').then(im => { if (im && c.pre && !PRE_DONE) im = c.pre(im); c.ui = im ? [im, c.recolor(im)] : [null, null]; }));
   ps.push(loadImg(c.base + 'ui/select.png').then(im => { c.icon = im; }));
-  if (c.psycho) ps.push(loadImg(c.base + 'ui/portrait_psycho.png').then(im => { if (im && c.pre) im = c.pre(im); c.uiPsy = im ? [im, c.recolor(im)] : null; }));
+  if (c.psycho) ps.push(loadImg(c.base + 'ui/portrait_psycho.png').then(im => { if (im && c.pre && !PRE_DONE) im = c.pre(im); c.uiPsy = im ? [im, c.recolor(im)] : null; }));
   return Promise.all(ps);
 }
 function loadChar(id) {
-  const c = CHARS[id], s1 = {}, s2 = {}, ps0 = [], N = CHARN[id] = { all: 0, done: 0 };
+  const c = CHARS[id], s1 = {}, s2raw = {}, ps0 = [], N = CHARN[id] = { all: 0, done: 0 };
+  // 2P 색 그림은 처음 쓸 때 만듦 (2026-12-21 처음 버벅임: 받자마자 3,900장을 다 칠하느라 약 5초 걸렸음). 대전 전에 warm2P 로 나눠서 미리 칠함
+  const s2 = new Proxy(s2raw, { get: (t, k) => { if (typeof k !== 'string' || k in t) return t[k]; const im = s1[k]; if (!im) return undefined; const r = c.recolor(im); r.foot = im.foot; return (t[k] = r); }, has: (t, k) => k in s1 });
   SPR[id] = [s1, s2];   // 받는 대로 채워짐 (선택 화면은 받은 그림만 보여 줌)
   const ps = { push: q => { N.all++; ps0.push(q.then(v => { N.done++; return v; })); } };
   for (const [k, n] of Object.entries(c.counts).concat(Object.entries(c.m2 || {}).map(([b, n]) => [b + 'm2', n]))) for (let i = (k.endsWith('m2') && c.m2 && c.m2[k.slice(0, -2)] ? 2 : 1); i <= n; i++) {
     const name = k + '_' + i;
     ps.push(loadImg(c.base + name + '.png').then(im => {
       if (!im) throw new Error(c.base + name + '.png 을 못 읽음');
-      if (c.pre) { const f = footPad(im); im = c.pre(im); im.foot = f; } else im.foot = footPad(im); s1[name] = im;
-      const r = c.recolor(im); r.foot = im.foot; s2[name] = r;
+      const f = im._foot != null ? im._foot : footPad(im);   // 배포판은 빌드 때 잰 값 (packs/foot.json)
+      if (c.pre && !PRE_DONE) im = c.pre(im); im.foot = f; s1[name] = im;
     }));
   }
   if (c.comic) for (const k of ['dust', 'sweat']) for (let i = 1; i <= 4; i++) { const name = k + '_' + i; if (!FX[name]) ps.push(loadImg(ROOT + '도트/common/fx/' + name + '.png').then(im => { if (im) FX[name] = im; })); }   // 코믹 연출 공용 이펙트 (착지 먼지·땀)
@@ -172,7 +176,16 @@ function loadChar(id) {
   return Promise.all(ps0).then(() => { SPR[id] = [s1, s2]; });
 }
 function loadAll() { return Promise.all(Object.keys(CHARS).map(loadUI)); }   // 처음에는 얼굴·선택 그림만
-async function preloadAll() { for (const id of ROSTER) await ensureChar(id); }   // 뒤에서 차례로 미리 받기
+// 뒤에서 차례로 미리 받기. 대전 중에는 쉼 (2026-12-21 처음 버벅임)
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+async function preloadAll() { for (const id of ROSTER) { while (typeof rState !== 'undefined' && ['intro', 'ready', 'fight', 'ko'].includes(rState) && !CHARP[id]) await sleepMs(1000); await ensureChar(id); await sleepMs(50); } }
+// 2P 색 그림 미리 칠하기: 한 번에 6ms씩만 (화면이 안 끊기게)
+const WARM2 = {};
+function warm2P(id) {
+  if (!id || WARM2[id]) return; WARM2[id] = true;
+  ensureChar(id).then(() => { const s1 = SPR[id][0], s2 = SPR[id][1], ks = Object.keys(s1); let i = 0;
+    (function step() { const t0 = performance.now(); while (i < ks.length && performance.now() - t0 < 6) void s2[ks[i++]]; if (i < ks.length) setTimeout(step, 16); })(); });
+}
 const footOf = (set, s) => (set[s] && set[s].foot) || 3;
 // 2P 색 (박현우·최혁준): 색상(hue) 범위 안의 옷 색만 다른 색으로. 피부·머리는 범위 밖이라 그대로
 function recolorHue(rules, skinGuard) {
@@ -1218,7 +1231,7 @@ let timer = ROUND_TIME * 60, timerOn = true, rState = 'ready', rT = 0, wins = [0
 function reset() {
   saidOnce = new Set();   // 필살기 말풍선: 라운드마다 처음 한 번만
   timer = roundTime() * 60; rState = roundNo === 1 ? 'intro' : 'ready'; rT = 0; rWinner = -1; lastSec = 99;
-  p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0;
+  p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0; warm2P(pick[1]);
   setMove(p1, 'idle'); setMove(p2, 'idle');
   if (!NET.on && gameMode === 'practice') p1.pstock = STOCK_MAX; else { p1.pstock = 1; p2.pstock = 1; }
   timerOn = !isPractice();   // 연습 모드: 시간 무한 (2026-12-20 사용자). 다른 모드는 60초 (T로 끄고 켜기는 그 판에서만)
