@@ -2263,7 +2263,8 @@ function startAirSup(p, o, m) {
   const c0 = p.fr.findIndex(f => f.chase), g = p.fr.findIndex(f => f.hit); if (c0 <= 0 || g < c0 || !h) return;
   // 내려오는 시간 = 상대 앞(56px)까지 날아가는 데 걸리는 시간 -> 높이와 가로 거리가 같이 줄어 한 직선이 됨
   const D = Math.max(0, Math.abs(o.x - p.x) - 56), T = Math.max(4, Math.min(p.fr.slice(c0, g).reduce((a, f) => a + f.t, 0), Math.ceil(D / p.fr[c0].chase))); let c = 0;
-  p.fr = p.fr.map((f, i) => { if (i < c0) return Object.assign({}, f, { air: h }); if (i >= g) return f; const a = Math.max(0, h * (1 - c / T)); c += f.t; return Object.assign({}, f, { air: Math.round(a), airTo: Math.round(Math.max(0, h * (1 - c / T))) }); });
+  p.fr = p.fr.map((f, i) => { if (i < c0) return Object.assign({}, f, { air: h }, i ? { t: Math.max(2, Math.round(f.t * 0.5)) } : {}); if (i >= g) return f;   // 떠 있는 두리번은 절반으로 (김갑환처럼 바로 날아가는 느낌)
+    const a = Math.max(0, h * (1 - c / T)); c += f.t; return Object.assign({}, f, { air: Math.round(a), airTo: Math.round(Math.max(0, h * (1 - c / T))) }); });
 }
 // 공중 필살기 (홍새별 하늘에서 여자 찾기): 점프 중 ↓↘→+발. 지금 높이에서 시작하도록 높이를 맞춤
 function startAirSp(p, o) {
@@ -2396,7 +2397,7 @@ const CHARS = {
       '<b>삼각 점프</b> (홍새별만): 벽 쪽으로 점프해 벽에 닿으면 반대쪽 대각선 위 ' + K('↖') + '/' + K('↗') + ' → 벽을 차고 한 번 더 뜀 (그 뒤 점프 공격·하늘에서 여자 찾기 가능)<br>' +
       '<b>공중 필살기</b> 하늘에서 여자 찾기: 점프 중 ' + K('← ↙ ↓ ↘ →') + '+발 (빗나가면 엎어져서 빈틈 큼)' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 취권 팔꿈치가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+발 → 여자 찾기, 또는 ' + K('→ ↓ ↘') + '+손 → 건배!' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
-      '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (땅에 있는 상대면 거리 상관없이 달려감, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 (점프 중에도 됨)<br>MAX 헌팅 대실패: MAX 중 같은 커맨드 (점프 중에도 됨)' },
+      '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (땅에 있는 상대면 거리 상관없이 달려감, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손. 점프 중에는 ' + K('← ↙ ↓ ↘ →') + '+손으로도 됨 (공중에서 상대에게 곧장 날아감)<br>MAX 헌팅 대실패: MAX 중 같은 커맨드 (점프 중에도 됨)' },
   kimjunhwan: { comic: true, m2: { gulbi: 6, maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, gulbi: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
@@ -2762,7 +2763,7 @@ function control(p1, p2, fight) {
   // 도발 (H)
   if (n.tauntReq && actionable(p1) && MV(p1).taunt) { setMove(p1, 'taunt'); p1.tauntT = 100; }
   n.tauntReq = false;
-  if (p1.move === 'jump' && p1.air && !p1.atk && MV(p1).yeoja && p1.pstock >= 1 && btnBuf && frameN - btnBuf.f <= 8 && (btnBuf.b === 'z' || btnBuf.b === 'c') && match(SUPER, SUPW)) startAirSup(p1, p2, p1.maxT > 0 ? 'hunting' : 'yeoja');
+  if (p1.move === 'jump' && p1.air && !p1.atk && MV(p1).yeoja && p1.pstock >= 1 && btnBuf && frameN - btnBuf.f <= 8 && (btnBuf.b === 'z' || btnBuf.b === 'c') && (match(SUPER, SUPW) || match(HCF, HCW))) startAirSup(p1, p2, p1.maxT > 0 ? 'hunting' : 'yeoja');   // 2026-12-21 3차: 긴 커맨드는 점프 한 번 안에 다 넣기 어려워 땅에서 나가 버림 -> 공중에서는 ←↙↓↘→+손도 됨
   if (p1.move === 'jump' && p1.air && !p1.atk && MV(p1).airsp && btnBuf && frameN - btnBuf.f <= 8 && (btnBuf.b === 'x' || btnBuf.b === 'v') && match(HCF, HCW)) startAirSp(p1, p2);
   if (p1.move === 'jump' && btnBuf && frameN - btnBuf.f <= 8) jumpAttack(p1, btnBuf.b);
   if (actionable(p1) && [7, 8, 9].includes(dirOf(p1)) && !(btnBuf && frameN - btnBuf.f <= 8)) startJump(p1, dirOf(p1));
