@@ -831,7 +831,7 @@ const MOVES_JH = Object.assign(pickMoves(), {
         F('sp1_4', 8, { carry: [20, -6, 'hitreact_3'], grab: 4, fx: ['crack', 2, 6, 24, -70, true] }), F('sp1_5', 8, { carry: [24, 0, 'hitreact_3'], grab: 5, quake: 1 }),
         F('sp1_6', 6, { carry: [30, 0, 'hitreact_3'] }), F('sp1_7', 8, { carry: [44, 0, 'hitreact_3'], grab: 4, release: true }), F('sp1_8', 12)] },
   // 다리 사냥: ←↙↓↘→+발. 낮게 미끄러져 다리를 잡음 -> 넘어뜨리고 짓밟음 (못 막지만 점프로 피함)
-  sp2: { f: [F('sp2_1', 4, { glint: true }), F('sp2_2', 10, { dx: 7, hit: { r: 62, d: 0, st: 0, grabTo: 'sp2b' } }), F('sp2_3', 8, { dx: 2 }), F('sp2_8', 12)] },
+  sp2: { f: [F('sp2_1', 10, { glint: true }), F('sp2_2', 10, { dx: 7, hit: { r: 62, d: 0, st: 0, grabTo: 'sp2b' } }), F('sp2_3', 8, { dx: 2 }), F('sp2_8', 12)] },   // 2026-12-22 무한 검사: 근접 손바닥(막힘) 직후 쓰면 점프(뜨는 데 4프레임)도 못 해 무한 -> 시작 4->10
   sp2b: { grab: true, f: [F('sp2_4', 6, { carry: [40, 0, 'hitreact_7'], grab: 3 }), F('sp2_5', 6, { carry: [40, 0, LIE] }), F('sp2_6', 8, { carry: [40, 0, LIE] }),
          F('sp2_7', 10, { carry: [40, 0, LIE], grab: 7, release: 'down', quake: 1 }), F('sp2_8', 12)] },
   // 철창 박기: 가까이서 ↓↘→↓↘→+발. 들어 올려 화면 끝(철창)으로 던짐
