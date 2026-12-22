@@ -497,7 +497,7 @@ const MOVES_HW = Object.assign(pickMoves(), {
   // 가까이 강손 = 어깨 들이받기 2히트
   nhp: { normal: true, f: [F('nearP_1', 2), F('nearP_2', 3, { hit: { r: 58, d: 4, st: 14, push: 1 } }), F('nearP_3', 4, { dx: 2, hit: { r: 60, d: 5, st: 14, push: 3 } }), F('nearP_4', 9)] },   // 2026-12-21: 맞힘 +8 -> +2 (앉아 강손과 번갈아 끝없이 반복되던 것 막기)
   // 군화 짓밟기: ↘+F. 하단(앉아서 막아야 함). 맞히면 필살기로 캔슬
-  stomp: { normal: true, f: [F('stomp_1', 3), F('stomp_2', 4), F('stomp_3', 5, { dx: 2, hit: { r: 66, d: 5, st: 18, low: true, push: 1 }, thud: true }), F('stomp_4', 6, { dx: 2, hit: { r: 66, d: 5, st: 18, low: true, push: 3 }, thud: true }), F('stomp_5', 4), F('stomp_6', 5)] },   // 2타: 왼발 쿵 오른발 쿵 (2026-12-21)
+  stomp: { normal: true, f: [F('stomp_1', 3), F('stomp_2', 4), F('stomp_3', 5, { dx: 2, hit: { r: 66, d: 5, st: 18, low: true, push: 1 }, thud: true }), F('stomp_4', 6, { dx: 2, hit: { r: 66, d: 5, st: 18, low: true, push: 3 }, thud: true }), F('stomp_5', 4), F('stomp_6', 14)] },   // 2타: 왼발 쿵 오른발 쿵 (2026-12-21). 2026-12-22: ↘F 연타 무한(상대 틈 3프레임) -> 회복 5->14. 맞으면 필살기 캔슬은 그대로
   // 초필 5분 대기조 출동!: ↓↙←↙↓↘→+발. 호루라기 -> 화면 끝까지 질주(막을 수 있음) -> 부딪히면 PT 체조 연타 -> "충성!" 박치기
   daegi: { sup: true, f: [F('sup2A_1', 10, { inv: true, fx: ['whistle', 4, 4, 34, -112, true] }), F('sup2A_2', 6, { inv: true }),
         ...[1, 2, 3, 4].flatMap(() => [3, 4, 5].map(i => F('sup2A_' + i, 3, { dx: 9, hit: { r: 58, d: 2, st: 16, gb: true, grabTo: 'daegi2' } }))),
@@ -675,7 +675,7 @@ const MOVES_HSB = Object.assign(pickMoves(), {
   airsp2: { grab: true, f: [F('sp5_5', 12, { carry: [36, 0, 'guardhit_3'], say: '…남자잖아' }), ...SLAPEND(12)] },
   // 취권 팔꿈치: →+A. 살짝 뛰어 팔꿈치로 내려찍기 (중단, 서서 막아야 함). 맞으면 여자 찾기로 이어 넣기
   slap: { f: [F('slap_1', 4, { air: 0 }), F('slap_2', 5, { air: 8 }), F('slap_3', 5, { air: 14, dx: 1, hit: { r: 66, d: 3, st: 18, oh: true, push: 1 } }), F('slap_4', 6, { dx: 2, air: 4, hit: { r: 70, d: 3, st: 18, oh: true, push: 1 } }), F('slap_5', 7, { air: 0, dx: 2, hit: { r: 70, d: 4, st: 22, oh: true, push: 4 } }),   // 3타 (2026-12-21)
-                 F('slap_6', 8, { air: 0 })] },
+                 F('slap_6', 20, { air: 0 })] },   // 2026-12-22 사용자: →A 연타 무한 -> 회복 8->20 (맞아도 상대가 먼저 움직일 수 있게). 대신 맞으면 필살기·초필로 캔슬
   // 가까이 강손 = 술병으로 콩, 가까이 강발 = 슬리퍼 차기
   nhp: { normal: true, f: [F('nearP_1', 2), F('nearP_2', 4, { hit: { r: 60, d: 8, st: 18, push: 5 } }), F('nearP_3', 5), F('nearP_4', 6)] },
   nhk: { normal: true, f: [F('nearK_1', 3), F('nearK_2', 4, { hit: { r: 62, d: 7, st: 18, push: 6 } }), F('nearK_3', 5), F('nearK_4', 6)] },
@@ -2060,6 +2060,7 @@ function resolve0(att, def, h, fromX) {
   pushBack(att, def, h, dir, false, counter);
   if (MV(att)[att.move] && MV(att)[att.move].normal) { att.canCancel = true; att.blkC = false; }
   if (att.cmdLink) { att.canCancel = true; att.blkC = false; }
+  if (att.move === 'slap' && att.cid === 'hongsaebyeol') { att.canCancel = true; att.blkC = false; }   // 2026-12-22 취권 팔꿈치: 맞으면(마지막 타) 필살기·초필 캔슬. →A 끼리는 캔슬 안 됨 (특수기 규칙)
   if (CMD_NORMALS.includes(att.move) && att.fr.slice(att.fi + 1).some(f => f.hit)) att.canCancel = false;   // 2·3타 특수기: 마지막 타에서만 캔슬   // 근접 강 -> 특수기로 이어 넣은 특수기가 맞으면 필살기로 캔슬 (2026-12-21)
   // 히트스톱: 영상 측정으로 강공격이 약 8프레임 -> 약 6, 강 8~9, 최대 11
   const supHit = MV(att)[att.move] && MV(att)[att.move].sup;
