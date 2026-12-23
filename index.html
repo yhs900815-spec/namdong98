@@ -417,12 +417,13 @@ MOVES.throwA.grab = true;   // 잡기: 시작할 때 상대를 붙잡음 (못 �
 // 장풍 종류: k = 이펙트 그림, n·per = 장 수·장당 틱, y = 바닥에서 높이, v = [약, 강] 속도, d·st = 데미지·경직, r = 맞는 거리, ox = 그림 기준점
 // 위 장풍(high): 앉으면 머리 위로 지나감 · 아래 장풍(low, 김준환·이진우 예정): 바닥을 타서 앉아도 못 피하고 점프로 넘음 (사용자 결정 2026-12-19)
 const HAIR = { k: 'hairfx', n: 4, per: 4, y: -80, v: [3, 6.5], d: 6, st: 16, ox: -0.75, hitfx: true, high: true };
-const BUTT = { k: 'butt', n: 2, per: 4, y: -84, v: [3.5, 6], d: 4, st: 14, high: true };
+// 2026-12-23 사용자: 작은 장풍 크게 (sc·dy·glow 는 그림만, 맞는 범위 r 은 그대로). 정재원 펜은 그대로
+const BUTT = { k: 'butt', sc: 1.6, glow: '#ff9a3a', n: 2, per: 4, y: -84, v: [3.5, 6], d: 4, st: 14, high: true };
 // high: 얼굴 높이로 지나가서 앉은 상대는 안 맞고 머리 위로 지나감 (사용자 제안 2026-12-19)
 const SMOKE = { k: 'smoke', from: 2, n: 2, per: 12, y: -88,   // 입 높이 (사용자: '배에서 나가는 것 같음' -> -70에서 올림)
   v: [1.6, 2.6], d: 3, st: 46, r: 40, high: true };
 // 한민희 지폐 (위 장풍, 앉으면 피함) · 다단계 화살표 (앉아도 맞음)
-const BILL = { k: 'bill', sc: 0.6, n: 2, per: 4, y: -82, v: [3.2, 6], d: 4.5, st: 15, high: true };
+const BILL = { k: 'bill', sc: 1, glow: '#9dff9a', n: 2, per: 4, y: -82, v: [3.2, 6], d: 4.5, st: 15, high: true };
 const ARROW = { k: 'arrow', sc: 0.8, n: 2, per: 4, y: -70, v: [7, 7], d: 3.6, st: 26, r: 30 };
 // 홍새별 빈 소주병: 아래 장풍 (바닥을 굴러감, 앉아도 맞고 점프로 넘음, 서서는 못 막고 앉아서 막아야 함)
 // 김준환 동전: 아래 장풍, 빠르고 약함 · 돼지 저금통(초필, 맞으면 터짐)
@@ -433,10 +434,10 @@ const PIGGY = { k: 'piggy', sc: 1.05, n: 2, per: 3, y: -66, v: [12, 12], d: 3, s
 const PIGGY_S = { k: 'piggy', sc: 0.85, n: 2, per: 3, v: [13, 13], d: 2, st: 62, r: 34, spin: 0.45, trail: 2, burst: { n: 0, big: 0.8 } };   // MAX: 연달아 던지는 작은 저금통
 const PIGGY_G = { k: 'piggy', sc: 2.3, n: 2, per: 6, y: -58, v: [10, 10], d: 3, st: 60, r: 56, spin: 0.16, trail: 1, gold: true, burst: { n: 8, every: 5, d: 2, end: 8, big: 2.4 } };   // MAX: 황금 저금통
 // 이진우: 마우스 (아래 장풍, 선을 끌며 미끄러짐) · 잔소리 말풍선 (얼굴 높이, 앉으면 피함)
-const MOUSE = { k: 'mouse', n: 4, per: 3, y: -8, v: [3, 6], d: 4, st: 14, low: true };
+const MOUSE = { k: 'mouse', sc: 1.45, dy: -5, glow: '#6fe0ff', n: 4, per: 3, y: -8, v: [3, 6], d: 4, st: 14, low: true };
 const BUBBLE = { k: 'bubble', n: 2, per: 6, y: -88, v: [3.4, 3.4], d: 1.5, st: 12, r: 30, high: true };
 // 백태영 부케 (위 장풍, 꽃잎이 흩날림, 앉으면 피함)
-const BOUQUET = { k: 'bouquet', n: 4, per: 4, y: -82, v: [3, 5.5], d: 5, st: 16, high: true };
+const BOUQUET = { k: 'bouquet', sc: 1.5, glow: '#ffb0d8', n: 4, per: 4, y: -82, v: [3, 5.5], d: 5, st: 16, high: true };
 // 정재원 주사기 펜 (얼굴 높이, 맞으면 1.5초 느려짐) · 3연발용 위·아래 · 직원 실루엣(MAX 초필)
 const PEN = { k: 'pen', n: 2, per: 4, y: -84, v: [4, 7], d: 4, st: 14, slow: 90 };
 const PEN_UP = Object.assign({}, PEN, { y: -96, vy: -0.7, d: 3 }), PEN_LO = Object.assign({}, PEN, { y: -16, low: true, d: 3, slow: 60 });
@@ -444,10 +445,10 @@ const PEN_UP = Object.assign({}, PEN, { y: -96, vy: -0.7, d: 3 }), PEN_LO = Obje
 const GASLIT = { k: 'whisper', n: 1, per: 6, y: -88, v: [3, 4.5], d: 3, st: 16, sc: 1.7, r: 30, conf: 180, txt: '니 착각이야' };
 const WORKER = { k: 'worker', n: 4, per: 5, y: -52, v: [5.5, 5.5], d: 3.5, st: 40, r: 30 };
 // 김성호: 블랙카드 (위 장풍, 빠름) · 금괴 (아래 장풍, 느리고 묵직) · 리무진 (MAX 초필)
-const CARD = { k: 'card', n: 2, per: 3, y: -86, v: [7.5, 7.5], d: 4, st: 14, high: true };
-const GOLDBAR = { k: 'goldbar', n: 2, per: 6, y: -8, v: [2.4, 2.4], d: 7, st: 20, low: true };
+const CARD = { k: 'card', sc: 1.9, glow: '#ffd23a', n: 2, per: 3, y: -86, v: [7.5, 7.5], d: 4, st: 14, high: true };
+const GOLDBAR = { k: 'goldbar', sc: 1.6, dy: -5, glow: '#fff3a0', n: 2, per: 6, y: -8, v: [2.4, 2.4], d: 7, st: 20, low: true };
 const LIMO = { k: 'limo', n: 2, per: 4, y: -48, v: [9, 9], d: 11, st: 40, r: 64 };
-const BOTTLE = { k: 'bottle', sc: 0.5, n: 4, per: 3, y: -10, v: [2.6, 5.4], d: 5, st: 16, low: true };
+const BOTTLE = { k: 'bottle', sc: 0.85, dy: -5, glow: '#9dffb0', n: 4, per: 3, y: -10, v: [2.6, 5.4], d: 5, st: 16, low: true };
 
 // ---------- 박현우·최혁준: 기본 동작은 박근표 표를 그대로 쓰고(그림만 각자 것), 필살기만 따로 ----------
 const COMMON_KEYS = ['idle', 'walk', 'lp', 'hp', 'lk', 'hk', 'run', 'backstep', 'roll', 'gcounter', 'blow', 'crouch', 'crouchDown', 'standUp',
@@ -564,9 +565,8 @@ function addM2(moves, bases) {
 addM2(MOVES_HW, ['sp1', 'sp2', 'sp4', 'sp5', 'supA', 'supB', 'maxsup', 'sup2A', 'sup2C']);
 const MOVES_HJ = Object.assign(pickMoves(), {
   winpose: WINPOSE, losepose: LOSEPOSE, taunt: TAUNT,
-  // 꽁초 튕기기: ↓↘→+손. 약 = 꽁초 1개(느림), 강 = 3개 연달아(빠름)
-  sp1: { f: [F('sp1_1', 3, { glint: true }), F('sp1_2', 4), F('sp1_3', 5), F('sp1_4', 4, { spawn: BUTT }), F('sp1_5', 5, { spawn: Object.assign({ strongOnly: true }, BUTT) }),
-        F('sp1_4', 4, { spawn: Object.assign({ strongOnly: true }, BUTT) }), F('sp1_6', 6), F('sp1_7', 6), F('sp1_8', 6)] },
+  // 꽁초 튕기기: ↓↘→+손. 꽁초 1개, 약 = 느림, 강 = 빠름 (2026-12-23 사용자: 3개씩 나가는 건 사기)
+  sp1: { f: [F('sp1_1', 3, { glint: true }), F('sp1_2', 4), F('sp1_3', 5), F('sp1_4', 4, { spawn: BUTT }), F('sp1_5', 5), F('sp1_6', 6), F('sp1_7', 6), F('sp1_8', 6)] },
   // 한 모금: ↓↙←+손. 연기를 길게 내뿜는 느린 장풍. 맞으면 오래 콜록거림(경직이 김)
   sp2: { f: [F('sp2_1', 3, { glint: true }), F('sp2_2', 6), F('sp2_3', 6), F('sp2_4', 4), F('sp2_5', 12, { spawn: SMOKE }), F('sp2_6', 6), F('sp2_7', 6), F('sp2_8', 8)] },
   // 배치기: ←↙↓↘→+손. 큰 배로 들이받는 돌진. 달려가는 동안은 맞아도 밀고 나감 (슈퍼아머)
@@ -611,8 +611,8 @@ const MOVES_HJ = Object.assign(pickMoves(), {
 // ---------- 한민희 (2026-12-20): 장풍·견제형. 몸이 커서 맞기 쉽고, 대신 장풍이 다양함 ----------
 const MOVES_HMH = Object.assign(pickMoves(), {
   winpose: WINPOSE, losepose: LOSEPOSE, taunt: TAUNT,
-  // 현금 살포: ↓↘→+손. 약 = 지폐 1장(느림), 강 = 3장이 부채꼴로 퍼짐(빠름). 원금 보장으로 장풍을 받아 냈으면 다음 한 번은 1.6배
-  sp1: { f: [F('sp1_1', 3, { glint: true }), F('sp1_2', 4), F('sp1_3', 4), F('sp1_4', 5), F('sp1_5', 5, { spawn: [BILL, Object.assign({ strongOnly: true }, BILL, { y: -92, vy: -0.35 }), Object.assign({ strongOnly: true }, BILL, { y: -72, vy: 0.3 })] }),
+  // 현금 살포: ↓↘→+손. 지폐 1장, 약 = 느림, 강 = 빠름 (2026-12-23 사용자: 3장 -> 1장). 원금 보장으로 장풍을 받아 냈으면 다음 한 번은 1.6배
+  sp1: { f: [F('sp1_1', 3, { glint: true }), F('sp1_2', 4), F('sp1_3', 4), F('sp1_4', 5), F('sp1_5', 5, { spawn: BILL }),
         F('sp1_6', 7), F('sp1_7', 6), F('sp1_8', 6)] },
   // 원금 보장: ↓↙←+손. 서류 가방으로 막는 자세. 이때 날아온 장풍은 사라지고, 다음 현금 살포가 세짐 (주먹·발은 못 막음)
   sp2: { f: [F('sp2_1', 3), F('sp2_2', 4, { absorb: true }), F('sp2_3', 44, { absorb: true }), F('sp2_5', 6), F('sp2_6', 6), F('sp2_8', 8)] },
@@ -1408,7 +1408,7 @@ function enterFrame0(p) {
   if (fr.pluckAll) p.scale = 1.15;
   // 장풍 속도: 약손 = 느리게(3px/틱), 강손 = 빠르게(6.5px/틱). KOF처럼 약·강으로 타이밍을 섞을 수 있게
   if (fr.spawn) {
-    // 여러 개를 한 번에 낼 수도 있음 (한민희 강 현금 살포 = 3장)
+    // 여러 개를 한 번에 낼 수도 있음 (배열로 주면)
     const list = Array.isArray(fr.spawn) ? fr.spawn : [fr.spawn]; let bill = false;
     for (const one of list) {
       const sp = one === true ? HAIR : one;
@@ -2612,7 +2612,7 @@ const CHARS = {
     // 2P: 남색 츄리닝 -> 자주색
     recolor: recolorHue([{ h0: 195, h1: 310, smin: 0.08, to: 348, sMul: 1.9, vMul: 1.9 }]),
     pow: 1.3, walk: [1.15, 0.9], run: 3.8, stage: true, quote: '…전쟁 안 나냐. 짤짤이 있냐? 커피 좀 뽑게.', intro: '…집이다. 안 나간다. 싫소다.', taunt: '…귀찮다. 다 망해라.', lose: '…집에 갈래. 아, 여기가 집이지.',
-    help: '<h3>파워형 — 느리지만 한 방이 셈 (모든 공격 +15%)</h3>' + HELP_HEAD + '귀찮아 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>슬리퍼 싸대기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (배 튕기기·슬리퍼 발등 찍기)<br>꽁초 튕기기 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (강손 = 3개 연달아)<br>' +
+    help: '<h3>파워형 — 느리지만 한 방이 셈 (모든 공격 +15%)</h3>' + HELP_HEAD + '귀찮아 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>슬리퍼 싸대기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (배 튕기기·슬리퍼 발등 찍기)<br>꽁초 튕기기 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느리게, 강손 = 빠르게)<br>' +
       '한 모금 (위 장풍, 느린 연기, 맞으면 오래 콜록, 앉으면 피함): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>배치기 (달리는 동안 맞아도 버팀, 약발 = 짧게 · 강발 = 길게): ' + K('← ↙ ↓ ↘ →') + '+발<br>' +
       '짤짤이 있냐? (잡기, 체력 조금 회복): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>위경련 (반격기): ' + K('↓ ↓') + '+발 · 쓰러진 척하다 때린 상대를 깔아뭉갬' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 슬리퍼 싸대기가 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + ' 한 번 +손 → 짤짤이 있냐? (멱살 잡기)' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
@@ -2622,7 +2622,7 @@ const CHARS = {
     recolor: recolorHue([{ h0: 200, h1: 262, smin: 0.12, to: 220, sMul: 0.12, vMul: 1.35 }, { h0: 346, h1: 360, smin: 0.55, vmax: 0.78, to: 140, sMul: 0.8, vMul: 0.75 }, { h0: 0, h1: 11, smin: 0.6, vmax: 0.8, to: 140, sMul: 0.8, vMul: 0.75 }]),
     pow: 1.35, walk: [1.6, 1.25], stage: true, quote: '서로 간의 윈윈 거래였습니다~ 계약서 여기 사인만.', intro: '반갑습니다~ 서로 간의 윈윈 거래 한번 해 보시죠~', taunt: '서로 간의 윈윈 거래~', lose: '이번 거래는… 손절입니다~',
     help: '<h3>장풍·견제형 — 몸이 커서 맞기 쉽지만 장풍이 다양함</h3>' + HELP_HEAD + '가방 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>서류철 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (서류 가방 휘두르기·배 튕기기)<br>' +
-      '현금 살포 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 1장 느리게, 강손 = 3장이 부채꼴로 빠르게)<br>원금 보장: ' + K('→ ↘ ↓ ↙ ←') + '+손 · 가방으로 장풍을 받아 내면 다음 현금 살포가 1.6배 (주먹·발은 못 막음)<br>' +
+      '현금 살포 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느리게, 강손 = 빠르게)<br>원금 보장: ' + K('→ ↘ ↓ ↙ ←') + '+손 · 가방으로 장풍을 받아 내면 다음 현금 살포가 1.6배 (주먹·발은 못 막음)<br>' +
       '계약 체결 (대공): ' + K('→ ↓ ↘') + '+손<br>윈윈 악수 (잡기, 내 파워 게이지만 크게 오름): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 서류철 내려치기가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+손 → 현금 살포, 또는 ' + K('← ↙ ↓ ↘ →') + ' 한 번 +손 → 윈윈 악수' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>다단계 투자설명회 (화살표 5발 + 보드 내려치기): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 먹튀: MAX 중 같은 커맨드 · 지폐 폭포로 상대를 덮고 가방 들고 도망갔다 돌아옴<br>떡상 떡락 (대공, 시작 무적, 공중 상대도 잡힘): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 상장 폐지: MAX 중 같은 커맨드' },
