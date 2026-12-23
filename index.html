@@ -4144,6 +4144,12 @@ function update() {
     const tgt = pr.owner === p1 ? p2 : p1;
     if (pr.ping) {   // 이진우 핑: 제자리에서 깜빡이다 44틱째 그 자리에 떨어짐 (막을 수 있음)
       pr.t++; pr.life--; if (pr.fall) pr.y = Math.min(-62, pr.y + pr.fall);
+      if (pr.fall) {   // 김성호 경호원: 떨어지다가 발이 상대 머리에 닿는 순간 맞음 (2026-12-23 사용자: 발밑까지 내려와야 맞아서 너무 구림). 착지할 때까지 한 번만
+        const foot = -pr.y - 62, vH = vPos(tgt), top = vH + bodyH(tgt);
+        if (!pr.done && pr.t <= pr.hitT && Math.abs(pr.x - tgt.x) < pr.r + bodyB(tgt) && foot <= top && foot + 124 >= vH && !cur(tgt).inv && tgt.move !== 'carried') { pr.done = true; fxs.push({ k: 'star', from: 1, n: 2, per: 5, t: 0, x: tgt.x, facing: 1, y: GROUND - Math.max(foot, vH + 30), center: true }); resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 2, proj: true, sup: pr.pow >= 2, kd: !!pr.kd }, pr.x - (Math.sign(tgt.x - pr.x) || pr.facing) * 30); }
+        if (pr.t === pr.hitT) { fxs.push({ k: 'dust', from: 1, n: 4, per: 5, t: 0, x: pr.x, facing: 1, y: GROUND - 12, center: true, sc: 1.3 }); sfx('thud'); pr.life = Math.min(pr.life, 10); }
+        continue;
+      }
       if (pr.t === (pr.hitT || 44)) { fxs.push({ k: 'star', from: 1, n: 2, per: 5, t: 0, x: pr.x, facing: 1, y: GROUND - 70, center: true }); if (Math.abs(pr.x - tgt.x) < pr.r + bodyB(tgt) && !cur(tgt).inv && tgt.move !== 'carried') resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 2, proj: true, sup: pr.pow >= 2, kd: !!pr.kd }, pr.x - (Math.sign(tgt.x - pr.x) || 1) * 30); pr.life = Math.min(pr.life, 10); }
       continue;
     }
