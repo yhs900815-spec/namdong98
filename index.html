@@ -309,7 +309,7 @@ const MOVES = {
   hk: { normal: true, f: [F('hkick_1', 3), F('hkick_2', 4), F('hkick_3', 3), F('hkick_4', 3), F('hkick_5', 6, { hit: { r: 86, d: 10, st: 18, push: 6 } }), F('hkick_6', 6), F('hkick_7', 6)] },
   // 달리기: 4 -> 5.5px/틱, 그림 넘김도 4 -> 3틱으로 빠르게. 백스텝: 45px/21틱 -> 약 57px/17틱 (조금 더 멀리, 더 빨리)
   run: { loop: true, f: R('run', 6, 3) },
-  backstep: { f: [F('backstep_1', 2, { inv: true }), F('backstep_2', 6, { dx: -6, inv: true, lift: 14 }), F('backstep_3', 5, { dx: -4.2, lift: 7 }), F('backstep_4', 4)] },
+  backstep: { f: [F('backstep_1', 2, { inv: true }), F('backstep_2', 6, { dx: -6, inv: true, lift: 14 }), F('backstep_3', 5, { dx: -3.4, lift: 7 }), F('backstep_4', 4, { dx: -1 })] },   // 2026-12-23: 착지 뒤 조금 미끄러지며 멈춤 (전체 거리 57·시간 17틱은 그대로)
   // 구르기: 처음부터 거의 끝까지 무적 (상대 기술을 피함). 뒤로 구르기는 dx를 뒤집어 씀
   roll: { f: [F('roll_1', 3, { inv: true, dx: 2 }), F('roll_2', 5, { inv: true, dx: 4.5 }), F('roll_3', 5, { inv: true, dx: 4.5 }),
               F('roll_4', 5, { inv: true, dx: 4.5 }), F('roll_5', 5, { inv: true, dx: 2 }), F('roll_6', 6)] },
@@ -1328,6 +1328,10 @@ function enterFrame(p) {
 function enterFrame0(p) {
   const fr = cur(p); if (!fr) return;
   const opp = p === p1 ? p2 : p1;
+  if (p.move === 'backstep') {   // 백스텝: 뛸 때 살짝 늘어나고, 착지 때 눌리며 먼지 (그림만)
+    if (p.fi === 1) squash(p, 0.95, 1.06, 5);
+    if (p.fi === 3) { squash(p, 1.08, 0.92, 7); if (p.ch.comic && fxOn) fxs.push({ k: 'dust', from: 1, n: 4, per: 3, t: 0, x: p.x, facing: p.facing, y: GROUND - 8, center: true }); }
+  }
   // 이어 넣기 (2026-12-19): 이 장에 들어가면 정해진 기술로 이어 넣을 수 있는 시간이 열림
   if (fr.chain) p.chainTo = { to: fr.chain[0], need: fr.chain[1], until: frameN + fr.chain[2], from: p.move };
   // 머리카락 수 자원은 없앰 (화면 표시 삭제). 초필은 늘 예전 '3가닥 다 있을 때' 위력(1.15배)으로
@@ -3726,13 +3730,19 @@ function moPose(p, s, fr) {
   const k = Math.max(0, 1 - (frameN - st.at) / st.D), w = 0.62 * k * k, sy = 1 + st.dh * w, ga = frameN - st.gAt;
   return { dx: st.ox + st.kx + st.dc * w * 0.6, ln: st.ln, sy, sx: 1 / Math.sqrt(sy), prev: ga < 3 && st.gs && st.gs !== s ? st.gs : null, prevA: 0.34 * (1 - ga / 3) };
 }
+// 한 장면만 그림 속 높이가 튀는 사이 그림: 발 높이를 앞뒤에 맞춤 (그림만, 판정 그대로. 2026-12-23)
+CHARS.hyukjun.drawFoot = { sp3m2_6: 12 }; CHARS.jaewon.drawFoot = { maxsupm2_6: 24 };
 function drawFighter(p, o) {
   if (cur(p) && cur(p).hide) return;   // 먹튀: 화면 밖으로 도망간 동안 안 보임
   let fr = cur(p), s = fr.s, x = p.x, yOff = 0, facing = p.facing;
   if (p.move === 'carried' && p.carry) { const c = p.carry, v = p.cs && p.cs.by === c.by ? p.cs : c; s = c.s; x = c.by.x + c.by.facing * v.dx; yOff = v.dy; }
   const smooth = SET.mo === 1; if (smooth) s = moSprite(p, s);
   if (fr.turn) facing = -facing;   // 뒤돌아 달아나는 장면 (한민희 먹튀)
-  if (fr.lift) yOff -= fr.lift;
+  // 백스텝: 낮은 포물선 (2026-12-23 사용자: 어색함. 그림 속 높이 + lift 가 두 번 더해져 8명이 48~106칸이나 떴음 -> 그림 속 높이는 지움)
+  const hop = p.move === 'backstep' && fr.lift;
+  if (hop) { const n = p.fr[1].t + p.fr[2].t, u = ((p.fi === 1 ? 0 : p.fr[1].t) + (p.tick || 0) + 0.5) / n; yOff = footOf(p.set, s) - footOf(p.set, 'idle_1') - 15 * 4 * u * (1 - u); }
+  else if (fr.lift) yOff -= fr.lift;
+  else if (fr.air == null && p.ch.drawFoot && p.ch.drawFoot[s] != null) yOff = footOf(p.set, s) - footOf(p.set, 'idle_1') - p.ch.drawFoot[s];
   if (fr.air != null) yOff = footOf(p.set, s) - 3 - (fr.airTo != null ? fr.air + (fr.airTo - fr.air) * Math.min(1, (p.tick || 0) / fr.t) : fr.air);   // airTo: 한 장 안에서 높이가 고르게 바뀜 (공중 초필 직선 비행)
   if (p.move === 'jump' || p.move === 'land') {
     if (p.move === 'jump') s = jumpSprite(p);
