@@ -443,7 +443,7 @@ const BOUQUET = { k: 'bouquet', sc: 1.5, glow: '#ffb0d8', n: 4, per: 4, y: -82, 
 const PEN = { k: 'pen', n: 2, per: 4, y: -84, v: [4, 7], d: 4, st: 14, slow: 90 };
 const PEN_UP = Object.assign({}, PEN, { y: -96, vy: -0.7, d: 3 }), PEN_LO = Object.assign({}, PEN, { y: -16, low: true, d: 3, slow: 60 });
 // 가스라이팅 걸기 (2026-12-20 사용자): 말풍선 장풍. 맞으면 상대 좌우 방향키가 3초(180틱) 뒤바뀜. 말풍선 위에 글자를 코드로 씀
-const GASLIT = { k: 'whisper', n: 1, per: 6, y: -88, v: [3, 4.5], d: 3, st: 16, sc: 1.7, r: 30, conf: 180, txt: '니 착각이야' };
+const GASLIT = { k: 'whisper', n: 1, per: 6, y: -88, v: [2.4, 6.5], d: 3, st: 16, sc: 1.7, r: 30, conf: 180, txt: '니 착각이야', txts: ['니 착각이야', '널 위한 거야', '나한텐/이득 없어'] };   // 쓸 때마다 차례로 바뀜 (2026-12-23 사용자)
 const WORKER = { k: 'worker', n: 4, per: 5, y: -52, v: [5.5, 5.5], d: 3.5, st: 40, r: 30 };
 // 김성호: 블랙카드 (위 장풍, 빠름) · 금괴 (아래 장풍, 느리고 묵직) · 리무진 (MAX 초필)
 const CARD = { k: 'card', sc: 1.9, glow: '#ffd23a', n: 2, per: 3, y: -86, v: [7.5, 7.5], d: 4, st: 14, high: true };
@@ -1734,6 +1734,7 @@ function enterFrame0(p) {
       if (sp.strongOnly && !p.strong) continue;
       const v = sp.v[p.strong ? 1 : 0], o = Object.assign({}, sp, { x: p.x + p.facing * 46, facing: p.facing, owner: p, v, life: Math.ceil(420 / v), t: 0, pow: MV(p)[p.move] && MV(p)[p.move].sup ? 2 : 1 });
       if (sp.k === 'bill') { bill = true; if (p.bonus) { o.d *= 1.6; o.st += 6; } }
+      if (sp.txts) { p.txtN = p.txtN == null ? 0 : p.txtN + 1; o.txt = sp.txts[p.txtN % sp.txts.length]; }   // 무작위 대신 차례로: 온라인에서 두 화면이 같게
       projs.push(o);
     }
     if (bill && p.bonus) { p.bonus = 0; say('원금 보장 효과! 현금 살포 강화'); }
@@ -5050,7 +5051,7 @@ function drawSelect() {
     if (pr.pend) { ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pr.bx, 0); ctx.lineTo(Math.round(pr.x), GROUND + pr.y - im.height / 2 + 4); ctx.stroke(); }
     ctx.save(); ctx.translate(Math.round(pr.x), GROUND + pr.y + (pr.dy || 0)); if (pr.glow) ctx.filter = 'brightness(1.12) drop-shadow(0 0 1px #3a1c00) drop-shadow(0 0 3px ' + pr.glow + ')'; if (pr.facing < 0) ctx.scale(-1, 1); if (pr.sc) ctx.scale(pr.sc, pr.sc); if (pr.gold) ctx.filter = GOLDF; if (pr.spin) ctx.rotate(pr.t * pr.spin);
     ctx.drawImage(im, Math.round(im.width * (pr.ox != null ? pr.ox : -0.5)), -im.height / 2); ctx.restore();
-    if (pr.txt) { ctx.save(); ctx.fillStyle = '#7a1020'; ctx.font = 'bold 9px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pr.txt, Math.round(pr.x), GROUND + pr.y - 4 * (pr.sc || 1)); ctx.restore(); }
+    if (pr.txt) { ctx.save(); ctx.fillStyle = '#7a1020'; ctx.font = 'bold 9px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const L = pr.txt.split('/'); L.forEach((w, i) => ctx.fillText(w, Math.round(pr.x), GROUND + pr.y - 4 * (pr.sc || 1) + (i - (L.length - 1) / 2) * 11)); ctx.restore(); }
   }
   drawShow(p1, true); drawShow(p2, true); drawCourt(p1, true); drawCourt(p2, true);
   if (COINP.length) drawCoins();
