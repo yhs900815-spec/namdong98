@@ -1035,6 +1035,8 @@ MOVES_KJH.sp5.lh = { W: { inv: 1, d: 0.8, rec: 0.8, air: 0.6 }, S: { d: 1.1, air
 MOVES_HSB.sp5b.lh = LH_D;
 MOVES_JW.sp4.lh = { W: { inv: 1, d: 0.8, rec: 0.8, air: 0.6 }, S: { d: 1.1, air: 1.15, hopDx: 1 } };   // 게이밍 의자: 약 = 낮게, 강 = 높이
 MOVES_JW.sp1.lh = { W: { rec: 0.9 } };
+// 렉 걸림 (2026-12-24 사용자: 앞뒤로 속이기): 사라지는 모습은 똑같고 약발 = 상대 바로 앞(빈틈 6틱), 강발 = 상대 뒤(빈틈 12틱)
+MOVES_JW.sp2.lh = { W: { f: MOVES_JW.sp2.f.map((f, i, a) => { const g = Object.assign({}, f); if (g.warp) { delete g.warp; g.warpF = 46; } if (i === a.length - 1) g.t = 6; return g; }) } };
 MOVES_TY.sp2.lh = { W: { dx: 0.7, d: 0.85 }, S: { dx: 1.25, d: 1.1 } };   // 신랑 입장: 약발 = 짧게, 강발 = 멀리
 MOVES_TY.sp3.lh = { W: { inv: 1, d: 0.8, rec: 0.8, air: 0.6 }, S: { d: 1.1, air: 1.15 } };
 MOVES_TY.sp5.lh = LH_D;
@@ -1770,6 +1772,7 @@ function enterFrame0(p) {
   }
   if (fr.heartBreak) fxs.push({ k: 'lheart', from: 3, n: 2, per: 7, t: 0, x: opp.x, facing: p.facing, y: GROUND - 150, center: true });
   // ---- 2026-12-20 밤 추가 (이진우·백태영·윤종희·정재원·김성호) ----
+  if (fr.warpF) { const sd = Math.sign(opp.x - p.x) || p.facing; p.x = opp.x - sd * fr.warpF; clampX(p); p.facing = sd; }   // 상대 바로 앞으로 순간이동 (렉 걸림 약발)
   if (fr.warp) { const sd = Math.sign(opp.x - p.x) || p.facing; p.x = opp.x + sd * fr.warp; clampX(p); if (Math.abs(p.x - opp.x) < fr.warp * 0.6) p.x = opp.x - sd * fr.warp, clampX(p); p.facing = Math.sign(opp.x - p.x) || p.facing; }   // 상대 뒤로 순간이동
   if (fr.drop) { projs = projs.filter(q => !(q.ping && q.owner === p)); const odx = (opp.x - p.x) * p.facing, zone = p.strong ? (odx > 110 && odx < 300) : (odx > 20 && odx < 180), gx = zone ? opp.x : p.x + p.facing * (p.strong ? 190 : 90); projs.push({ k: 'guard', n: 2, per: 8, from: 1, ping: true, fall: 7.8, hitT: 22, x: Math.max(WL + 20, Math.min(WR - 20, gx)), y: -230, facing: p.facing, owner: p, life: 50, t: 0, d: fr.drop, st: 24, r: 46, kd: true }); }   // (2026-12-20 사용자: 피하기 너무 쉬움 -> 0.37초 만에 떨어지고, A는 가까운 곳·D는 먼 곳에 상대가 있으면 상대 자리로)   // 김성호 아빠 찬스: 경호원이 앞으로 떨어짐 (A 가까이 90 / D 멀리 190, 2026-12-20 사용자)
   if (fr.ping) { projs = projs.filter(q => !(q.ping && q.owner === p)); projs.push({ k: 'ping', n: 2, per: 6, from: 1, ping: true, x: opp.x, y: -128, facing: p.facing, owner: p, life: 70, t: 0, d: fr.ping, st: 22, r: 34 }); }   // 이진우 핑: 상대 자리에 표시 -> 잠시 뒤 떨어짐
@@ -2993,7 +2996,7 @@ const CHARS = {
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 90 && R < 0.07) { push(...aiMash(R < 0.035 ? 'a' : 's')); A.wait = 10; return true; } if (dist > 120 && dist < 260 && R < 0.05) { push(...aiSeq([2, 5, 2], 'a')); return true; } return false; },
     pow: 1.33, tough: 0.85, /* 2026-12-23 사용자 요청 조정, 전 1.02 */ walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
     help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·리신킥)<br>' +
-      '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('← ↙ ↓ ↘ →') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+발<br>3연속 풀콤보 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
+      '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동으로 속이기, 약발 = 상대 바로 앞 · 강발 = 상대 뒤): ' + K('← ↙ ↓ ↘ →') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+발<br>3연속 풀콤보 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '게이밍 의자 회전 (대공): ' + K('→ ↓ ↘') + '+손<br>시어머니 잔소리 폭격: 손 버튼 빠르게 5번 (계속 누르면 길어짐)<br>키보드 난타: 발 버튼 빠르게 5번 (계속 누르면 길어짐)' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>랭크 게임: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 올킬: MAX 중 같은 커맨드<br>궁 각! (화면 끝까지 레이저): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
@@ -4363,7 +4366,7 @@ function drawLamp(f) {
 const MG = [{}, {}], HELD = m => m === 'carried' || m === 'held';
 function moGlide(p, s, x, yOff, fr) {
   const g = MG[p === p1 ? 0 : 1], y = yOff - footOf(p.set, s), n = frameN - g.f + (hitstop < g.hs ? g.hs - hitstop : 0), jump = m => m === 'jump' || m === 'land' || m === 'backstep';
-  if (g.p !== p || !(n >= 0 && n <= 20)) { Object.assign(g, { p, f: frameN, hs: hitstop, x, y, cx: 0, cy: 0, move: p.move, k: 0.68 }); return g; }
+  if (g.p !== p || !(n >= 0 && n <= 20) || fr.warp || fr.warpF) { Object.assign(g, { p, f: frameN, hs: hitstop, x, y, cx: 0, cy: 0, move: p.move, k: 0.68 }); return g; }   // 순간이동으로 나타날 때도 바로 그 자리 (공중에서 떨어져 보이던 것)
   const dy = y - g.y, dx = x - g.x;
   if (n > 0) { g.cy *= Math.pow(g.k, n); g.cx *= Math.pow(0.66, n); if (Math.abs(g.cy) < 0.5) g.cy = 0; if (Math.abs(g.cx) < 0.5) g.cx = 0; g.f = frameN; }
   g.hs = hitstop;   // 타격 멈춤 중에도 시간이 흐르게 (멈춘 동안 상대가 날아가 닿음)
