@@ -197,6 +197,11 @@ function netHear(p) {
     const [a, b] = p.st.picks;
     if (ROSTER.includes(a) && ROSTER.includes(b) && Number.isInteger(p.st.D) && p.st.D >= 2 && p.st.D <= 20) netStart(p.st.e, [a, b], p.st.D);
   }
+  // 상대가 다시 고르기를 누름
+  if (NET.on && p.sel === NET.epoch) {
+    if (p.sr === 1 || (NET.tr && NET.tr.pres.sel === NET.epoch)) { netToSelect(); return; }
+    if (!prev || prev.sel !== p.sel) { NET.msg = '상대가 캐릭터를 다시 고르자고 해요. [캐릭터 다시 고르기]를 누르면 넘어가요.'; say(NET.msg); netUI(); }
+  }
   // 입력
   if (NET.on && p.e === NET.epoch && Number.isInteger(p.f) && Array.isArray(p.i)) {
     for (let k = 0; k < p.i.length; k++) { const f = p.f - (p.i.length - 1 - k); const b = p.i[k]; if (f >= 0 && NET.R[f] === undefined && Number.isInteger(b) && b >= 0 && b < 512) NET.R[f] = b; }
@@ -227,10 +232,26 @@ function netStart(e, picks, D) {
   pick = picks; wins = [0, 0]; roundNo = 1; reset(); showMoves();
   // 둘 다 결정 -> 두 화면에 같은 VS 화면(150틱)을 락스텝으로 보여 준 뒤 시작 (selFinish가 다시 reset)
   selCur = [ROSTER.indexOf(picks[0]), ROSTER.indexOf(picks[1])]; selPhase = 2; rState = 'select'; selVs = 0;
-  NET.tr.set({ e, f: D - 1, i: [], rdy: 0 });
-  NET.ready = 0; NET.msg = '대전 중 · 결과 화면에서 둘 다 [재대결 준비]를 누르면 다시 붙어요';
+  NET.tr.set({ e, f: D - 1, i: [], rdy: 0, sel: 0, sr: 0 });
+  NET.ready = 0; NET.msg = '대전 중 · 결과 화면에서 둘 다 [재대결 준비]를 누르면 다시 붙어요 · C = 캐릭터 다시 고르기';
   say('온라인 대전 시작! ' + CHARS[picks[0]].name + ' vs ' + CHARS[picks[1]].name + ' · 나는 ' + (NET.side ? '2P (오른쪽)' : '1P (왼쪽)'));
   netUI();
+}
+// 온라인 캐릭터 다시 고르기 (2026-12-23 사용자). 결과 화면: 한 명만 눌러도 둘 다 선택 화면으로. 대전 중: 둘 다 눌러야 함 (혼자 판을 깨지 못하게)
+function netReselect() {
+  if (!NET.tr) return;
+  if (NET.role === 'spec') { say('구경 중에는 고를 수 없어요'); return; }
+  if (!NET.on) { NET.ready = 0; NET.tr.set({ rdy: 0 }); netUI(); return; }   // 이미 고르는 화면: 결정 취소
+  const o = NET.oppPres, atRes = rState === 'result';
+  NET.tr.set({ sel: NET.epoch, sr: atRes ? 1 : 0 });
+  if (atRes || (o && o.sel === NET.epoch)) netToSelect();
+  else { NET.msg = '다시 고르기를 신청했어요. 상대도 [캐릭터 다시 고르기]를 누르면 넘어가요.'; say(NET.msg); netUI(); }
+}
+function netToSelect() {
+  NET.ready = 0; NET.waitSince = 0; netEnd();
+  NET.msg = '캐릭터를 다시 고르세요 (← → 고르기, A 결정)'; say(NET.msg);
+  const me = NET.role === 'guest' ? 1 : 0, gi = Math.max(0, ROSTER.indexOf(NET.picksLocal)); selCur[me] = gi;
+  NET.tr.set({ rdy: 0, cur: gi, pick: NET.picksLocal }); netUI();
 }
 function netEnd() {
   NET.on = false; LOCAL_SIDE = 0; p2Ctl = 'cpu';
@@ -251,6 +272,9 @@ function specHear() {
       if (first <= h.st.D) specStart(h.st.e, h.st.picks, h.st.D);
       else { NET.epoch = h.st.e; NET.msg = '대전이 이미 진행 중이에요. 다음 판(재대결)부터 보여요.'; netUI(); }
     }
+  }
+  if (NET.on && [h, g].some(q => q && q.sel === NET.epoch) && ([h, g].some(q => q && q.sel === NET.epoch && q.sr === 1) || [h, g].every(q => q && q.sel === NET.epoch))) {
+    netEnd(); NET.msg = '두 사람이 캐릭터를 다시 고르는 중이에요'; netUI(); return;
   }
   if (NET.on) {
     for (const [q, A, key] of [[h, NET.L, 'specHF'], [g, NET.R, 'specGF']]) {
@@ -337,6 +361,7 @@ function netUI() {
   const box = document.getElementById('netbox'); if (!box) return;
   const $ = id => document.getElementById(id);
   const inRoom = !!NET.role;
+  document.body.classList.toggle('room', inRoom);   // 온라인 방: 채팅 입력칸까지 한 화면에 (index.html의 body.room)
   $('net-start').style.display = inRoom ? 'none' : '';
   const ci = $('chat-in'), cb = $('chat-send');
   if (ci) { ci.disabled = !inRoom; cb.disabled = !inRoom; ci.placeholder = inRoom ? (NET.oppPres ? '메시지 입력 후 Enter' : '상대가 들어오면 볼 수 있어요') : '온라인 방에 들어가면 채팅할 수 있어요'; }
@@ -375,7 +400,7 @@ function netInitUI() {
   const cbx = document.createElement('div'); cbx.id = 'chatbox';
   cbx.style.cssText = 'min-width:250px;width:320px;border:2px solid #3a6ea5;border-radius:8px;padding:8px 12px;background:#101a26';
   cbx.innerHTML = '<h3 style="color:#7fd0ff">💬 채팅</h3>' +
-    '<div id="chat-log" style="min-width:0;height:140px;overflow-y:auto;background:#0a0f16;border:1px solid #234;border-radius:4px;padding:4px 6px;font-size:13px;word-break:break-all"></div>' +
+    '<div id="chat-log" style="min-width:0;overflow-y:auto;background:#0a0f16;border:1px solid #234;border-radius:4px;padding:4px 6px;font-size:13px;word-break:break-all"></div>' +
     '<div style="min-width:0;display:flex;gap:6px;margin-top:6px"><input id="chat-in" maxlength="' + CHAT_MAX + '" style="flex:1;font:inherit" autocomplete="off"> <button id="chat-send" type="button">보내기</button></div>' +
     '<div style="min-width:0;margin-top:4px;font-size:12px;color:#99a">내 이름 <input id="chat-name" maxlength="8" size="8" style="font:inherit" placeholder="예: 형승" autocomplete="off"> (채팅에 보임, 8자까지)</div>';
   info.insertBefore(cbx, box);

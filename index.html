@@ -14,6 +14,11 @@
   kbd { background: #2a2a35; border: 1px solid #555; border-radius: 3px; padding: 0 4px; font-family: inherit; }
   #msgRow { display: flex; align-items: center; width: min(1152px, 96vw); height: 20px; margin-top: 4px; font-size: 13px; color: #ff8; }
   #msg { flex: 1; text-align: center; height: 18px; overflow: hidden; white-space: nowrap; }
+  #chat-log { height: 140px; }
+  /* 온라인 방에 있을 때: 게임 화면 + 채팅 입력칸이 스크롤 없이 한 화면에 (2026-12-23 사용자) */
+  body.room canvas { width: min(1152px, 96vw, max(420px, calc((100vh - 208px) * 1.7143))); margin-top: 4px; }
+  body.room #info { margin-top: 4px; }
+  body.room #chat-log { height: clamp(54px, calc(100vh - 850px), 140px); }
   .msgSide { width: 28%; font-weight: bold; white-space: nowrap; overflow: hidden; }
   #msgL { text-align: left; color: #ff9a8a; } #msgR { text-align: right; color: #8ac8ff; }   /* 1P 기술 이름 왼쪽(빨강 쪽), 2P 오른쪽(파랑 쪽) */
 </style>
@@ -24,7 +29,7 @@
 <div id="info">
   <div id="sidecol" style="display:flex;flex-direction:column;align-items:flex-start;max-width:560px">   <!-- 캐릭터 다시 고르기 · 기술표 · 조작법을 한 칸에 위아래로 (2026-12-20 사용자) -->
   <button id="reselect" type="button" style="font:inherit;font-weight:bold;padding:6px 14px;margin-bottom:8px;cursor:pointer;border:2px solid #c9a227;background:#2a2410;color:#ffd75e;border-radius:6px"
-    onclick="if (NET.on) { say('온라인 대전 중에는 아래 [나가기]로 나가세요'); this.blur(); return; } rState = 'select'; selPhase = 0; selVs = -1; selConf = [-999, -999]; say('캐릭터를 고르세요'); this.blur();">🔄 캐릭터 다시 고르기 (<kbd>C</kbd>)</button>
+    onclick="if (NET.role) { netReselect(); this.blur(); return; } rState = 'select'; selPhase = 0; selVs = -1; selConf = [-999, -999]; say('캐릭터를 고르세요'); this.blur();">🔄 캐릭터 다시 고르기 (<kbd>C</kbd>)</button>
   <div id="movelist"></div>
   <div id="controls">
     <details ontoggle="this.querySelector('summary span').textContent = '(눌러서 ' + (this.open ? '접기' : '펼치기') + ')'">
@@ -69,7 +74,7 @@ if (!/claudeusercontent\.com$/.test(location.hostname) && (!/^(localhost|127\.0\
   const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; s.async = true; document.head.appendChild(s);
 }
 </script>
-<script src="net.js?v=p2p1"></script>
+<script src="net.js?v=rs1"></script>
 <script>
 'use strict';
 const W = 384, H = 224, GROUND = 206;
@@ -1566,6 +1571,7 @@ addEventListener('keydown', e => {
   // 온라인 대전 중: 두 컴퓨터가 똑같이 돌아야 해서 연습용 키·등장 건너뛰기·다시 고르기는 막음. 결과 화면 A = 재대결 준비, M 소리만 됨
   if (NET.on) {
     if (rState === 'result' && (k === 'a' || k === 'enter')) document.getElementById('net-ready').click();
+    if (k === 'c') netReselect();   // 2026-12-23 사용자: 온라인에서도 다시 고르기
     if (k === 'm') { soundOn = !soundOn; bgmOn = soundOn; if (soundOn) startBgm(); else stopBgm(); say('소리 ' + (soundOn ? '켜짐' : '꺼짐')); }
     return;
   }
@@ -2491,7 +2497,7 @@ const K = s => s.split(' ').map(x => '<kbd>' + x + '</kbd>').join('');
 const HELP_HEAD = '<span style="color:#999">손 = <kbd>A</kbd> 또는 <kbd>D</kbd>, 발 = <kbd>S</kbd> 또는 <kbd>F</kbd></span><br>';
 const CHARS = {
   pyo: { name: '박근표', nick: '대머리 소방관', base: ROOT + '도트/pyo/', counts: COUNTS, fx: FXCOUNTS, recolor: recolorPyo, moves: MOVES, decide: decidePyo, names: NAMES,
-    pow: 0.71, walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
+    pow: 0.65, /* 2026-12-23 사용자 요청 조정, 전 0.71 */ walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
     help: '<h3>특수기·잡기</h3>정수리 찍기: ' + K('→') + '+' + K('A') + '<br>소방 슬라이딩: ' + K('↘') + '+' + K('S') + ' 짧게 · ' + K('↘') + '+' + K('F') + ' 길게<br>구조 들쳐메기: 가까이서 ' + K('→') + '+' + K('D') +
       '<br>박치기 잡기: 가까이서 ' + K('→') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (팔꿈치 올려치기·무릎 꽂기)<h3>필살기</h3>' + HELP_HEAD + '최후의 한 가닥 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느린 장풍, 강손 = 빠른 장풍)<br>' +
       '사다리 박치기: ' + K('→ ↓ ↘') + '+손<br>출동 박치기: ' + K('→ ↘ ↓ ↙ ←') + '+발<br>비상 사이렌: ' + K('↓ ↓') + '+손<br><b>이어 넣기 (초필살기로도 이어짐):</b> 비상 사이렌이 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + '+발 → 출동 박치기 · 정수리 찍기가 맞으면 바로 최후의 한 가닥·출동 박치기·사다리 박치기' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' + '<h3>초필살기 (스톡 1개)</h3>머리털 폭풍: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · MAX 중이면 MAX 대탈모 폭풍<br>119 대출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발 · MAX 중이면 MAX 119 총출동' },
@@ -2538,7 +2544,7 @@ const CHARS = {
   kimjunhwan: { comic: true, m2: { gulbi: 6, maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, gulbi: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
-    pow: 0.97, walk: [1.7, 1.3], stage: true, quote: '더치페이지? …아니다, 오늘은 너가 쏜다!', intro: '더치페이지? 맞은 만큼 각자 내는 거다.', taunt: '더치페이지?', lose: '병원비는… 더치페이지?',
+    pow: 1.2, /* 2026-12-23 사용자 요청 조정, 전 0.97 */ walk: [1.7, 1.3], stage: true, quote: '더치페이지? …아니다, 오늘은 너가 쏜다!', intro: '더치페이지? 맞은 만큼 각자 내는 거다.', taunt: '더치페이지?', lose: '병원비는… 더치페이지?',
     help: '<h3>카운터·견제형 — 빠른 동전과 받아치기로 버티기</h3>' + HELP_HEAD + '지갑 지키기 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>영수증 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (지갑 싸대기·정강이 차기)<br>' +
       '동전 굴리기 (아래 장풍: 앉아도 맞고 점프로 넘음, 빠르고 연달아 쏨): ' + K('← ↙ ↓ ↘ →') + '+손<br>더치페이지? (받아치기: 맞으면 반만 받고 돌려줌, 장풍은 못 받음): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>' +
       '오늘은 너가 쏜다! (잡기, 상대 파워 스톡을 빼앗음): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>아까워! (대공): ' + K('→ ↓ ↘') + '+손<br>굴비 한 번 쳐다보기 (파워 게이지 충전, 먹는 동안 무방비): ' + K('↓ ↓') + '+손<br>' +
@@ -2550,7 +2556,7 @@ const CHARS = {
     // 2P: 회색 후드 -> 빨간 후드 (채도 없는 중간 밝기 회색만. 검은 바지·모자·머리는 더 어두워서 그대로)
     recolor: recolorHue([{ h0: 0, h1: 360, smax: 0.2, smin: 0, vmin: 0.16, vmax: 0.46, to: 356, sSet: 0.7, vMul: 1.7, gray: true }], true),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 90 && R < 0.07) { push(...aiMash(R < 0.035 ? 'a' : 's')); A.wait = 10; return true; } if (dist > 120 && dist < 260 && R < 0.05) { push(...aiSeq([2, 5, 2], 'a')); return true; } return false; },
-    pow: 1.02, walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
+    pow: 1.33, /* 2026-12-23 사용자 요청 조정, 전 1.02 */ walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
     help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·리신킥)<br>' +
       '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+발<br>3연속 풀콤보 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '게이밍 의자 회전 (대공): ' + K('→ ↓ ↘') + '+손<br>시어머니 잔소리 폭격: 손 버튼 빠르게 5번 (계속 누르면 길어짐)<br>키보드 난타: 발 버튼 빠르게 5번 (계속 누르면 길어짐)' +
@@ -2824,6 +2830,19 @@ const MAX_FOG = {
 for (const [id, tab] of Object.entries(MAX_FOG)) for (const [k, kind] of Object.entries(tab)) {
   const m = CHARS[id] && CHARS[id].moves[k]; if (!m || m.f[0].fog) continue;
   m.f[0] = Object.assign({}, m.f[0], { fog: [260, kind] }); delete m._W; delete m._S;
+}
+// 초필 끝난 뒤 빈틈 줄이기 (2026-12-23 사용자: 끝난 뒤 모션이 길어 상대가 바로 초필을 쓰면 무조건 맞음). 마지막 공격 뒤 장면들의 합을 이 틱 수로.
+// 기준(실측): 맞히면 쓴 쪽이 8틱 이상 먼저 움직임, 막히면 25틱쯤 손해(반격은 가능)까지만. 대사 말풍선은 따로 남아서 안 잘림
+const SUP_TAIL = {"hyunwoo/jeonyeok":25,"hyunwoo/hokhan":17,"hyukjun/jipda2":18,"hyukjun/silso":39,"hyukjun/jaem":7,"hanminhee/semina":36,"hanminhee/ddeok2":13,"hanminhee/sangjang2":11,"hanminhee/meoktwi":28,"hongsaebyeol/yeoja2":19,"hongsaebyeol/hunting2":19,"hongsaebyeol/film":39,"kimjunhwan/jeogeum":63,"kimjunhwan/dureum":36,"kimjunhwan/hanpun2":13,"kimjunhwan/dureumMax":36,"jinwoo/gunggak":41,"jinwoo/allkill":41,"jinwoo/gunggakMax":41,"taeyoung/cake":43,"taeyoung/honeyMax":50,"jonghee/sahyeong":22,"jonghee/dive":43,"jonghee/chakhan2":4,"jonghee/diveMax":43,"seongho/chairman":48,"seongho/lifebuyMax":55,"seongho/chairmanMax":48,"jaewon/deokbun":45,"jaewon/teukgangMax":58,"jaewon/deokbunMax":49,
+  "hanminhee/ddeok":20,"hanminhee/sangjang":20,"hongsaebyeol/yeoja":22,"hongsaebyeol/hunting":22,"kimjunhwan/hanpun":22,"jonghee/chakhan":22};   // 둘째 줄: 돌진 잡기가 막히거나 빗나갔을 때
+const SUP_OFFF = f => SUPTIME_HK(f) || !!(f.grab || f.throwEnd || f.release || f.seize || f.dropOn || f.pend || f.slamBig);
+for (const [key, want] of Object.entries(SUP_TAIL)) {
+  const [id, mv] = key.split('/'), m = CHARS[id] && CHARS[id].moves[mv]; if (!m) continue;
+  let li = -1; m.f.forEach((f, i) => { if (SUP_OFFF(f)) li = i; });
+  const sum = m.f.slice(li + 1).reduce((a, f) => a + f.t, 0); if (sum <= want) continue;
+  let left = want, rest = sum;
+  CHARS[id].moves[mv] = Object.assign({}, m, { f: m.f.map((f, i) => { if (i <= li) return f; const t = Math.max(1, Math.round(f.t * left / rest)); rest -= f.t; left = Math.max(1, left - t); return SUPTIME_SC(f, t / f.t); }) });
+  delete CHARS[id].moves[mv]._W; delete CHARS[id].moves[mv]._S;
 }
 applySupDm();   // 초필 데미지 배율 (KOF98 기준)
 // 기술표: 접어 두고 눌러서 펼침 (2026-12-20 사용자: 스크롤이 너무 길어). 펼친 상태는 기술표가 바뀌어도 유지
@@ -3402,7 +3421,16 @@ function drawMenu() {
   ctx.textAlign = 'center';
   outlineText('↑↓ 고르기 · ←→ 바꾸기 · A 확인 · Esc/O 닫기' + (NET.on ? '' : ' · 여는 동안 게임 멈춤'), W / 2, by + bh - 6, '7px "Malgun Gothic", sans-serif', '#99a', '#000', 2);
   ctx.restore();
-}// ---------- 한 틱 ----------
+}
+// 돌아보기 (2026-12-23 사용자: 상대 쪽을 보는 게 느려 답답함). 입력을 읽기 전에 먼저 돌아서 커맨드도 새 방향으로 읽힘
+// 서 있을 때뿐 아니라 착지·일어나기·막기 중, 공격 안 한 점프로 상대를 넘었을 때도 바로 돌아봄. 기술을 쓰는 중에는 안 돎
+const FACE_OK = ['land', 'getup', 'block', 'cblock'];
+function autoFace(p, o) {
+  if (!p || !o || ['carried', 'held'].includes(p.move) || ['carried', 'held'].includes(o.move)) return;
+  const d = Math.sign(o.x - p.x); if (!d || d === p.facing) return;
+  if (actionable(p) || FACE_OK.includes(p.move) || (p.move === 'jump' && p.air && !p.atk && Math.abs(o.x - p.x) > 12)) p.facing = d;
+}
+// ---------- 한 틱 ----------
 function update() {
   if (sayT > 0 && --sayT === 0) msgEl.textContent = '';
   for (let i = 0; i < 2; i++) if (sideT[i] > 0 && --sideT[i] === 0) sideEl[i].textContent = '';
@@ -3410,6 +3438,7 @@ function update() {
   if (!NET.on && rState !== 'select' && !charsReady()) { loadGateMsg(); return; }
   loadGateDone();   // 혼자 할 때: 두 캐릭터 그림을 다 받을 때까지 멈춤 (온라인은 netCanStep)
   if (rState === 'select') { selT++; for (const i of selCur) if (ROSTER[i]) ensureChar(ROSTER[i]); if (NET.role && !NET.on) selSync(); if (selVs >= 0) { selVs++; if (selVs === 46) sfx('hitSP'); if (selVs >= 150) selFinish(); } return; }
+  autoFace(p1, p2); autoFace(p2, p1);
   // 멈춤(히트스톱·초필 암전) 동안은 입력 시계도 멈춤 -> 그 사이 누른 키가 사라지지 않음
   // 방향 입력은 멈춤 중에도 기록 (KOF처럼 히트스톱 동안 커맨드를 넣어 캔슬할 수 있게)
   for (const [i, p] of [[0, p1], [1, p2]]) {
