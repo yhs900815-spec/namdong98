@@ -425,9 +425,13 @@ const SMOKE = { k: 'smoke', from: 2, n: 2, per: 12, y: -88,   // 입 높이 (사
 const BILL = { k: 'bill', sc: 0.6, n: 2, per: 4, y: -82, v: [3.2, 6], d: 4.5, st: 15, high: true };
 const ARROW = { k: 'arrow', sc: 0.8, n: 2, per: 4, y: -70, v: [7, 7], d: 3.6, st: 26, r: 30 };
 // 홍새별 빈 소주병: 아래 장풍 (바닥을 굴러감, 앉아도 맞고 점프로 넘음, 서서는 못 막고 앉아서 막아야 함)
-// 김준환 동전: 아래 장풍, 빠르고 약함 (줍줍 뒤에는 2개) · 돼지 저금통(초필, 맞으면 터짐)
+// 김준환 동전: 아래 장풍, 빠르고 약함 · 돼지 저금통(초필, 맞으면 터짐)
 const COIN = { k: 'coin', sc: 1, dy: -6, glow: '#fff3a0', /* 2026-12-23 사용자: 너무 작아 안 보임 0.45 -> 1 (그림만, 판정 높이·크기 그대로) */ n: 4, per: 3, y: -8, v: [4.5, 6.5], d: 2.5, st: 12, low: true };
-const PIGGY = { k: 'piggy', sc: 0.6, n: 2, per: 5, y: -70, v: [5, 5], d: 17, st: 40, kd: true, r: 34, boom: true };
+// 저금통 (2026-12-23 사용자: 너무 느리고 초필 느낌이 안 남 -> 속도 5 -> 12, 크기 0.6 -> 1.05, 맞으면 동전 폭발로 여러 번 때림)
+// burst: 닿은 자리에서 터지는 폭발 { n 연타 수, every 간격, d 한 대, end 마지막 한 대, big 크기 }
+const PIGGY = { k: 'piggy', sc: 1.05, n: 2, per: 3, y: -66, v: [12, 12], d: 3, st: 40, r: 36, spin: 0.35, trail: 2, burst: { n: 5, every: 5, d: 2, end: 5, big: 1.25 } };
+const PIGGY_S = { k: 'piggy', sc: 0.85, n: 2, per: 3, v: [13, 13], d: 2, st: 62, r: 34, spin: 0.45, trail: 2, burst: { n: 0, big: 0.8 } };   // MAX: 연달아 던지는 작은 저금통
+const PIGGY_G = { k: 'piggy', sc: 2.3, n: 2, per: 6, y: -58, v: [10, 10], d: 3, st: 60, r: 56, spin: 0.16, trail: 1, gold: true, burst: { n: 8, every: 5, d: 2, end: 8, big: 2.4 } };   // MAX: 황금 저금통
 // 이진우: 마우스 (아래 장풍, 선을 끌며 미끄러짐) · 잔소리 말풍선 (얼굴 높이, 앉으면 피함)
 const MOUSE = { k: 'mouse', n: 4, per: 3, y: -8, v: [3, 6], d: 4, st: 14, low: true };
 const BUBBLE = { k: 'bubble', n: 2, per: 6, y: -88, v: [3.4, 3.4], d: 1.5, st: 12, r: 30, high: true };
@@ -718,7 +722,7 @@ const MOVES_HSB = Object.assign(pickMoves(), {
 // ---------- 김준환 (2026-12-20): 카운터·견제형. 빠른 아래 장풍 · 받아치기 · 게이지 뺏기 · 굴비 진자 설치 ----------
 const MOVES_KJH = Object.assign(pickMoves(), {
   winpose: WINPOSE, losepose: LOSEPOSE, taunt: TAUNT,
-  // 동전 굴리기: ↓↘→+손. 빠르고 약한 아래 장풍, 빨리 회복해서 연달아 쏠 수 있음. 줍줍 뒤에는 2개
+  // 동전 굴리기: ↓↘→+손. 빠르고 약한 아래 장풍, 빨리 회복해서 연달아 쏠 수 있음
   sp1: { f: [F('sp1_1', 2, { glint: true }), F('sp1_2', 3), F('sp1_3', 3), F('sp1_4', 3), F('sp1_5', 4, { spawn: COIN }), F('sp1_6', 5), F('sp1_7', 5), F('sp1_8', 4)] },
   // 더치페이지?: ↓↙←+손. 받아치기 자세. 이때 맞으면 데미지 반만 받고, 그만큼(+3) 돌려줌 (장풍은 못 받음)
   sp2: { f: [F('sp2_1', 3), F('sp2_2', 30, { ctr: 'sp2b', dutch: true }), F('sp2_1', 10)] },
@@ -727,13 +731,11 @@ const MOVES_KJH = Object.assign(pickMoves(), {
   // 오늘은 너가 쏜다!: 가까이서 ←↙↓↘→+손. 지갑을 빼앗는 잡기. 상대 파워 스톡 1개(없으면 게이지)를 가져옴
   sp3: { grab: true, f: [F('sp3_1', 4, { carry: [38, 0, 'guardhit_3'] }), F('sp3_2', 6, { carry: [34, 0, 'guardhit_3'], grab: 2 }), F('sp3_3', 8, { carry: [32, 0, 'guardhit_4'] }),
         F('sp3_4', 8, { carry: [32, 0, 'guardhit_3'], steal: true }), F('sp3_5', 8, { carry: [40, 0, 'hitreact_3'], grab: 7, release: true, quake: 1 }), F('sp3_6', 10), F('sp3_7', 8), F('sp3_8', 10)] },
-  // 줍줍: ↓↓+발. 낮게 엎드려 동전을 주움 (위 장풍은 머리 위로 지나감). 다음 동전 굴리기가 2개
-  sp4: { crouch: true, f: [F('sp4_1', 3), F('sp4_2', 6, { dx: 2 }), F('sp4_3', 8, { coin2: true }), F('sp4_4', 6), F('sp4_5', 8), F('sp4_6', 6)] },
+  // 줍줍: ↓↓+발. 낮게 엎드려 동전을 주움 (위 장풍은 머리 위로 지나감). 주우면 체력 조금 회복, 한 라운드 PICK_MAX번 (2026-12-23 사용자: 다음 동전 2개 -> 회복)
+  sp4: { crouch: true, f: [F('sp4_1', 3), F('sp4_2', 6, { dx: 2 }), F('sp4_3', 8), F('sp4_4', 6, { pick: 4 }), F('sp4_5', 8), F('sp4_6', 6)] },
   // 아까워!: →↓↘+손. 날아가는 동전을 잡으려고 뛰어오르는 대공기 (시작 무적)
   sp5: { f: [F('sp5_1', 2, { inv: true, glint: true, air: 0 }), F('sp5_2', 2, { inv: true, air: 0 }), F('sp5_3', 3, { inv: true, air: 20, hit: { r: 58, d: 5, st: 20 } }),
         F('sp5_4', 5, { air: 46, hit: { r: 60, d: 6, st: 24, kd: true } }), F('sp5_5', 6, { air: 56 }), F('sp5_6', 6, { air: 28 }), F('sp5_7', 8, { air: 0, thud: true }), F('sp5_8', 10, { air: 0 })] },
-  // 굴비 한 번 쳐다보기: ↓↓+손. 맨밥 한 숟갈 -> 파워 게이지가 참 (먹는 동안 맞으면 그대로 맞음)
-  gulbi: { f: [F('gulbi_1', 6), F('gulbi_2', 10), F('gulbi_3', 8), F('gulbi_4', 12, { gaugeUp: 25, say: '한 번만 봐. 두 번 보면 짜.' }), F('gulbi_5', 10), F('gulbi_6', 8)] },
   // 굴비 진자: ↓↙←+발. 상대 머리 위에 굴비를 매달아 3초 동안 흔들림 (지나갈 때 맞음, 앉으면 피함, 한 번에 1개)
   pend: { f: [F('pend_1', 4, { glint: true }), F('pend_2', 6), F('pend_3', 5, { pend: true }), F('pend_4', 6), F('pend_5', 8), F('pend_6', 6)] },
   // 가까이 강손 = 지갑 싸대기, 가까이 강발 = 정강이 차기
@@ -1199,6 +1201,39 @@ function setFrames(p, name, frames, loop, next) {
 const cur = p => p.fr[p.fi];
 const actionable = p => ['idle', 'walk', 'crouch', 'crouchDown', 'standUp', 'run'].includes(p.move);
 const crouching = p => ['crouch', 'crouchDown', 'cblock', 'chit'].includes(p.move) || (MV(p)[p.move] && MV(p)[p.move].crouch);
+// 저금통 동전 조각 (그림만, 판정 없음). 무작위 대신 번호로 방향을 정해 온라인 계산에 영향 없음
+const COINP = [], PICK_MAX = 5; let coinN = 0;
+const PIG_D = pr => pr.gold ? PIGGY_G.d : pr.burst === PIGGY.burst ? PIGGY.d : PIGGY_S.d;   // 쏠 때 곱해진 배율을 폭발에도 같이 쓰기 위한 원래 값
+function coinPut(x, y, vx, vy, sc, life) { if (COINP.length > 170) COINP.shift(); COINP.push({ x, y, vx, vy, sc, t: 0, life, ph: coinN++ % 4 }); }
+function coinDrop(pr) { const n = coinN; coinPut(pr.x - pr.facing * 14 * pr.sc, -pr.y + (n % 5 - 2) * 5 * pr.sc, -pr.facing * (0.6 + n % 3 * 0.5), 1 + n % 4 * 0.6, 0.4 + n % 3 * 0.12, 26); }
+function coinBurst(x, y, n, big) { for (let i = 0; i < n; i++) { const a = Math.PI * (0.08 + 0.84 * ((i * 0.618) % 1)), v = (3 + (i * 37 % 11) * 0.42) * (0.75 + 0.3 * big); coinPut(x, y, Math.cos(a) * v, Math.sin(a) * v, 0.45 + (i * 7 % 5) * 0.11, 48 + i % 20); } }
+function coinStep() {
+  for (const c of COINP) { c.t++; c.x += c.vx; c.y += c.vy; if (!c.txt) c.vy -= 0.34; if (c.y < 4 && c.vy < 0) { c.y = 4; c.vy *= -0.45; c.vx *= 0.7; } }
+  for (let i = COINP.length - 1; i >= 0; i--) if (COINP[i].t > COINP[i].life) COINP.splice(i, 1);
+}
+function drawCoins() {
+  for (const c of COINP) { if (c.txt) { ctx.save(); ctx.globalAlpha = Math.min(1, (c.life - c.t) / 12); ctx.textAlign = 'center'; outlineText(c.txt, c.x, GROUND - c.y, 'bold 13px "Arial Black", Arial, sans-serif', '#7dff8a', '#063', 3); ctx.restore(); continue; }
+    const im = FX['coin_' + (1 + (c.ph + (c.t >> 2)) % 4)]; if (!im) continue;
+    ctx.save(); ctx.globalAlpha = Math.min(1, (c.life - c.t) / 10); ctx.translate(c.x, GROUND - c.y); ctx.scale(c.sc, c.sc); ctx.drawImage(im, -im.width / 2, -im.height / 2); ctx.restore(); }
+}
+// 폭발 빛: 퍼지는 고리 + 가운데 빛
+function drawZone(pr) {
+  const z = pr.zone, tot = (z.n + 1) * z.every, after = pr.t - tot, R = 34 * z.big;
+  ctx.save(); ctx.translate(pr.x, GROUND - 70); ctx.globalCompositeOperation = 'lighter';
+  const a = after < 0 ? 0.42 + 0.12 * Math.sin(pr.t * 1.3) : Math.max(0, 0.8 * (1 - after / 14)), r = after < 0 ? R * (0.9 + 0.5 * pr.t / tot) : R * (1.5 + after * 0.12);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r); g.addColorStop(0, 'rgba(255,250,210,' + a + ')'); g.addColorStop(0.45, 'rgba(255,200,60,' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(255,120,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  if (after >= 0) { ctx.globalAlpha = Math.max(0, 1 - after / 14); ctx.strokeStyle = '#fff2b0'; ctx.lineWidth = 3 * z.big * (1 - after / 16); ctx.beginPath(); ctx.arc(0, 0, R + after * 6 * z.big, 0, 7); ctx.stroke(); }
+  ctx.restore();
+}
+const GOLDF = 'sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.2) drop-shadow(0 0 2px #5a2c00) drop-shadow(0 0 8px #ffd23a)';
+function drawBigPig(p, fr) {   // 황금 저금통을 머리 위에서 키우는 장면
+  const im = FX['piggy_' + (1 + (frameN >> 3) % 2)], u = Math.min(1, (p.tick || 0) / fr.t), sc = 0.8 + 1.5 * u; if (!im) return;
+  ctx.save(); ctx.translate(p.x + p.facing * 6 + (frameN % 4 < 2 ? 1 : -1) * u, GROUND - 118 - 18 * sc);
+  ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,225,110,' + (0.35 + 0.4 * u) + ')'; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 10; i++) { const a = i * 0.628 + frameN * 0.05, r0 = 26 * sc + 10, r1 = r0 + 14 + 10 * Math.sin(frameN * 0.5 + i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke(); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.filter = GOLDF; ctx.scale(p.facing * sc, sc); ctx.drawImage(im, -im.width / 2, -im.height / 2); ctx.restore();
+}
 let fxs = [], trails = [], redFlash = 0, superBig = false, fogT = 0, fogK = '', fogP = null;
 // 캐릭터 선택: ROSTER 순서, 1P -> 2P(연습 상대) 차례로 고름
 const ROSTER = ['pyo', 'hyunwoo', 'hyukjun', 'hanminhee', 'hongsaebyeol', 'kimjunhwan', 'jinwoo', 'taeyoung', 'jonghee', 'seongho', 'jaewon'];
@@ -1286,7 +1321,7 @@ function reset() {
   if (keepPow && !isPractice()) [p1, p2].forEach((p, i) => { p.pstock = Math.max(0, Math.min(STOCK_MAX, keepPow[i][0] || 0)); p.gauge = keepPow[i][1] || 0; });   // 첫 라운드만 1개로 시작
   timerOn = !isPractice();   // 연습 모드: 시간 무한 (2026-12-20 사용자). 다른 모드는 60초 (T로 끄고 켜기는 그 판에서만)
   comboShow = null; counterShow = null; ctrFlash = 0;
-  projs = []; sparks = []; fxs = []; trails = []; redFlash = 0; hitstop = 0; shake = 0; superFlash = 0; superOwner = null; frameN = 0; koTimer = 0;
+  projs = []; COINP.length = 0; sparks = []; fxs = []; trails = []; redFlash = 0; hitstop = 0; shake = 0; superFlash = 0; superOwner = null; frameN = 0; koTimer = 0;
   for (const n of INP) { n.hist = [{ d: 5, f: 0 }]; n.btnBuf = null; n.pressT = {}; n.tauntReq = false; }
   curInp = 0; hist = INP[0].hist; btnBuf = null; pressT = INP[0].pressT; lastMove = '';
   p1.human = true; p2.human = p2Ctl !== 'cpu';
@@ -1346,12 +1381,16 @@ function enterFrame0(p) {
       const v = sp.v[p.strong ? 1 : 0], o = Object.assign({}, sp, { x: p.x + p.facing * 46, facing: p.facing, owner: p, v, life: Math.ceil(420 / v), t: 0, pow: MV(p)[p.move] && MV(p)[p.move].sup ? 2 : 1 });
       if (sp.k === 'bill') { bill = true; if (p.bonus) { o.d *= 1.6; o.st += 6; } }
       projs.push(o);
-      if (sp.k === 'coin' && p.coin2) { projs.push(Object.assign({}, o, { x: o.x - p.facing * 34 })); p.coin2 = 0; say('줍줍 효과! 동전 2개'); }   // 김준환 줍줍 뒤
     }
     if (bill && p.bonus) { p.bonus = 0; say('원금 보장 효과! 현금 살포 강화'); }
   }
   if (fr.gaugeUp) addGauge(p, fr.gaugeUp);
-  if (fr.coin2) { p.coin2 = 1; say('줍줍! 다음 동전 굴리기 2개'); }
+  if (fr.pick && rState === 'fight' && p.hp > 0) {
+    if ((p.pickN || 0) >= PICK_MAX) say('줍줍… 더 주울 동전이 없다');
+    else { p.pickN = (p.pickN || 0) + 1; p.hp = Math.min(100, p.hp + fr.pick); p.hpShow = Math.max(p.hpShow, p.hp); say('줍줍! 체력 +' + fr.pick + ' (남은 횟수 ' + (PICK_MAX - p.pickN) + ')');
+      for (let i = 0; i < 6; i++) coinPut(p.x + p.facing * 20 + (i - 2.5) * 7, 6, (i - 2.5) * 0.25, 4 + i % 3, 0.45, 34);
+      COINP.push({ x: p.x, y: 96, vx: 0, vy: 0.9, sc: 1, t: 0, life: 46, ph: 0, txt: '+' + fr.pick }); }
+  }
   if (fr.steal) {   // 김준환 오늘은 너가 쏜다: 상대 파워 스톡 1개(없으면 게이지 최대 50)를 가져옴
     if (opp.pstock > 0) { opp.pstock--; if (p.pstock < STOCK_MAX) p.pstock++; say('지갑 털기! 파워 스톡 1개 빼앗음'); }
     else { const g = Math.min(opp.gauge || 0, 50); opp.gauge -= g; addGauge(p, g); say('지갑 털기! 게이지 빼앗음'); }
@@ -1908,7 +1947,7 @@ const SUP_MEASURED = {
   hyukjun: { jipda: 18.02, jaem: 19.22, silso: 20.34, jaemMax: 27.67 },
   hanminhee: { semina: 20.34, ddeok: 15.51, sangjang: 25.76, meoktwi: 21.1 },
   hongsaebyeol: { cha2: 16.46, yeoja: 14.6, hunting: 21.59, film: 18.58 },
-  kimjunhwan: { jeogeum: 10.22, dureum: 12.28, hanpun: 18.04, dureumMax: 18.59 },
+  kimjunhwan: { jeogeum: 8.12, dureum: 12.28, hanpun: 12.48, dureumMax: 18.59 },
   jinwoo: { rank: 14.37, gunggak: 8.74, allkill: 19.71, gunggakMax: 12.62 },
   taeyoung: { chukga: 10.78, honey: 19.22, cake: 20.09, honeyMax: 26.43 },
   jonghee: { sahyeong: 23.45, dive: 10.71, chakhan: 14.76, diveMax: 14.88 },
@@ -2279,12 +2318,11 @@ function decideKJH(p, o) {
   if (b === 'z' && d === 6 && chainOn(p, 'slap') && !match(SUPER, SUPW)) return 'slap';   // 공중 추가타: 아까워! 직후 →+A 는 아까워! 커맨드가 남아 있어도 영수증 내려치기
   if (punch) {
     const grabbable = Math.abs(o.x - p.x) < 100 && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
-    if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'hanpun' : 'jeogeum';   // 저금통 폭발 / MAX 한 푼도 못 줘
+    if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'hanpun' : 'jeogeum';   // 저금통 폭발 / MAX 저금통 대폭발
     if (grabbable && isHC()) return 'sp3';   // 오늘은 너가 쏜다!: 가까이서 반원 +손
     if (isDP()) return 'sp5';   // 아까워! (대공)
     if (isHC()) return 'sp1';   // 동전 굴리기
     if (match(HCB, HCW)) return 'sp2';   // 더치페이지?
-    if (match([2, 5, 2], 30)) return 'gulbi'; // 굴비 한 번 쳐다보기
   } else {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'dureumMax' : 'dureum';   // 굴비 한 두름 / MAX판
     if (match(HCB, HCW)) return 'pend';  // 굴비 진자
@@ -2502,7 +2540,7 @@ const NAMES_HMH = Object.assign({}, BASIC_NAMES, { throwA: '가방 넘기기', s
   slap: '서류철 내려치기', nhp: '서류 가방 휘두르기', nhk: '배 튕기기', semina: '다단계 투자설명회', meoktwi: 'MAX 먹튀!!',
   ddeok: '떡상 떡락', ddeok2: '떡상 떡락', sangjang: 'MAX 상장 폐지!!', sangjang2: 'MAX 상장 폐지!!' });
 const NAMES_KJH = Object.assign({}, BASIC_NAMES, { throwA: '지갑 지키기 던지기', slap: '영수증 내려치기', sp1: '동전 굴리기', sp2: '더치페이지?', sp2b: '더치페이지?', sp3: '오늘은 너가 쏜다!', sp4: '줍줍', sp5: '아까워!',
-  gulbi: '굴비 한 번 쳐다보기', pend: '굴비 진자', nhp: '지갑 싸대기', nhk: '정강이 차기', jeogeum: '저금통 폭발', dureum: '굴비 한 두름', hanpun: 'MAX 한 푼도 못 줘!!', hanpun2: 'MAX 한 푼도 못 줘!!' });
+  pend: '굴비 진자', nhp: '지갑 싸대기', nhk: '정강이 차기', jeogeum: '저금통 폭발', dureum: '굴비 한 두름', hanpun: 'MAX 저금통 대폭발!!' });
 const NAMES_JW = Object.assign({}, BASIC_NAMES, { rk1: '3연속 풀콤보', rk2: '3연속 풀콤보 2단', rk3: '3연속 풀콤보 3단', throwA: '헤드셋 넘기기', slap: '마우스 내려찍기', sp1: '마우스 던지기', sp2: '렉 걸림', sp3: '핑 찍기', sp4: '게이밍 의자 회전', sp5: '시어머니 잔소리 폭격', sp6: '키보드 난타',
   nhp: '키보드 휘두르기', nhk: '리신킥', rank: '랭크 게임', gunggak: '궁 각!', allkill: 'MAX 올킬!!' });
 const NAMES_TY = Object.assign({}, BASIC_NAMES, { rk1: '하객 3단 돌파', rk2: '하객 3단 돌파 2단', rk3: '하객 3단 돌파 3단', throwA: '부케 받아 넘기기', slide: '턱시도 슬라이딩', sp1: '부케 토스', sp2: '신랑 입장', sp3: '매, 맹세합니다', sp4: '이, 이마 보지 마!', sp5: '반지 교환',
@@ -2564,16 +2602,16 @@ const CHARS = {
       '<b>공중 필살기</b> 하늘에서 여자 찾기: 점프 중 ' + K('← ↙ ↓ ↘ →') + '+발 (빗나가면 엎어져서 빈틈 큼)' +
       '<br><b>이어 넣기 (초필살기로도 이어짐):</b> 취권 팔꿈치가 맞으면 바로 ' + K('← ↙ ↓ ↘ →') + '+발 → 여자 찾기, 또는 ' + K('→ ↓ ↘') + '+손 → 건배!' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
       '<h3>초필살기 (스톡 1개)</h3>2차 가자! (팔짱 끼고 술 먹이기, 못 막음 · 점프로 피함): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 필름 끊김: MAX 중 같은 커맨드<br>여자 찾기 대작전! (상대에게 거리 상관없이 달려가 앞으로 밀고 나가며 연타, 막을 수 있음): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · 점프 중에는 ' + K('↓ ↙ ← →') + '+손 (그 높이 그대로 상대에게 일직선으로 날아감)<br>MAX 헌팅 대실패: MAX 중 같은 커맨드 (점프 중에도 ' + K('↓ ↙ ← →') + '+손). 공중판은 그 높이에서 연타 (공중에 뜬 상대는 같이 떠서, 땅에 선 상대는 선 채로 맞음)<h3>콤보</h3>가까이 D가 맞으면 A: 살짝 뛰어 돌려차기 (떠 있어서 하단은 안 맞음) → 초필로 캔슬 (그 높이에서 공중판으로 나감)' },
-  kimjunhwan: { comic: true, m2: { gulbi: 6, maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, gulbi: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
+  kimjunhwan: { comic: true, m2: { maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
     pow: 1.2, /* 2026-12-23 사용자 요청 조정, 전 0.97 */ walk: [1.7, 1.3], stage: true, quote: '더치페이지? …아니다, 오늘은 너가 쏜다!', intro: '더치페이지? 맞은 만큼 각자 내는 거다.', taunt: '더치페이지?', lose: '병원비는… 더치페이지?',
     help: '<h3>카운터·견제형 — 빠른 동전과 받아치기로 버티기</h3>' + HELP_HEAD + '지갑 지키기 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>영수증 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (지갑 싸대기·정강이 차기)<br>' +
       '동전 굴리기 (아래 장풍: 앉아도 맞고 점프로 넘음, 빠르고 연달아 쏨): ' + K('← ↙ ↓ ↘ →') + '+손<br>더치페이지? (받아치기: 맞으면 반만 받고 돌려줌, 장풍은 못 받음): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>' +
-      '오늘은 너가 쏜다! (잡기, 상대 파워 스톡을 빼앗음): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>아까워! (대공): ' + K('→ ↓ ↘') + '+손<br>굴비 한 번 쳐다보기 (파워 게이지 충전, 먹는 동안 무방비): ' + K('↓ ↓') + '+손<br>' +
-      '줍줍 (낮게 엎드림, 다음 동전 2개): ' + K('↓ ↓') + '+발<br>굴비 진자 (상대 머리 위에 3초 설치, 앉으면 피함): ' + K('→ ↘ ↓ ↙ ←') + '+발' +
+      '오늘은 너가 쏜다! (잡기, 상대 파워 스톡을 빼앗음): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>아까워! (대공): ' + K('→ ↓ ↘') + '+손<br>' +
+      '줍줍 (낮게 엎드려 동전을 주워 체력 +4, 한 라운드 5번): ' + K('↓ ↓') + '+발<br>굴비 진자 (상대 머리 위에 3초 설치, 앉으면 피함): ' + K('→ ↘ ↓ ↙ ←') + '+발' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
-      '<h3>초필살기 (스톡 1개)</h3>저금통 폭발: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 한 푼도 못 줘: MAX 중 같은 커맨드 (붙잡아 주머니 털기)<br>굴비 한 두름 (굴비 줄 채찍 연타): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
+      '<h3>초필살기 (스톡 1개)</h3>저금통 폭발: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손<br>MAX 저금통 대폭발: MAX 중 같은 커맨드 (저금통 3개 연속 + 황금 저금통)<br>굴비 한 두름 (굴비 줄 채찍 연타): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
   jinwoo: { comic: true, m2: { maxsup: 8, sp1: 8, sp3: 6, sp4: 8, sp5: 6, sp6: 6, sup2: 8, supA: 6 }, name: '이진우', nick: '게임의 신', base: ROOT + '도트/jinwoo/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp2: 6, sp3: 6, sp5: 6, sp6: 6, sup2: 8 }); delete c.supB; return c; })(),
     fx: { mouse: 4, ping: 2, bubble: 2, beam: 2, beamend: 2, cool: 2, star: 2 }, moves: MOVES_JW, decide: decideJW, names: NAMES_JW,
     // 2P: 회색 후드 -> 빨간 후드 (채도 없는 중간 밝기 회색만. 검은 바지·모자·머리는 더 어두워서 그대로)
@@ -2674,7 +2712,7 @@ MOVES_JH.slap = { f: [F('throwA_3', 5), F('throwA_4', 6, { dx: 2, air: 10 }), F(
 MOVES_JN.slap = { f: [F('throwA_3', 5), F('throwA_4', 5, { dx: 2, air: 10 }), F('throwA_5', 5, { dx: 2, air: 6, hit: { r: 74, d: 5, st: 20, oh: true, push: 1 } }), F('throwA_4', 4, { air: 4 }), F('nearP_3', 5, { dx: 1, air: 0, hit: { r: 74, d: 5, st: 20, oh: true, push: 4 } }), F('nearP_3', 7), F('hpunch_3', 7)] };
 MOVES_TY.slide = { f: [F('crouchatk_5', 4, { dx: 4 }), F('crouchatk_5', 4, { dx: 5 }), F('crouchatk_6', 8, { dx: 3, hit: { r: 96, d: 5, st: 20, low: true, push: 1 } }), F('nearK_1', 4), F('nearK_2', 6, { dx: 2, hit: { r: 76, d: 4, st: 18, push: 3 } }), F('nearK_3', 8)] };   // 2타: 미끄러져 걸고 일어나며 구두로 톡
 MOVES_SH.slide = { f: [F('crouchatk_5', 4, { dx: 4 }), F('crouchatk_5', 4, { dx: 5 }), F('crouchatk_6', 9, { dx: 3, hit: { r: 96, d: 8, st: 18, low: true, push: 3 } }), F('crouchatk_5', 10)] };
-addM2(MOVES_KJH, ['gulbi', 'maxsup', 'pend', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 'supA']);
+addM2(MOVES_KJH, ['maxsup', 'pend', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 'supA']);
 // 진우 sp2(렉 걸림) 사이 그림: m2_2에 진우가 두 명 겹쳐 잘려서 뺌 (2026-12-20 검사)
 addM2(MOVES_JW, ['maxsup', 'sp1', 'sp3', 'sp4', 'sp5', 'sp6', 'sup2', 'supA']);
 addM2(MOVES_TY, ['maxsup', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'sup2', 'supA']);
@@ -2879,6 +2917,14 @@ for (const [key, list] of Object.entries(SUP_HEAD)) {
   CHARS[id].moves[mv] = Object.assign({}, m, { f: head.concat(m.f.slice(i)) });
   delete CHARS[id].moves[mv]._W; delete CHARS[id].moves[mv]._S;
 }
+// 김준환 저금통 초필 2개 (2026-12-23 사용자: MAX도 저금통 컨셉으로, 더 빠르고 화려하게). 위의 시간 보정 표들을 거치지 않게 여기서 확정
+CHARS.kimjunhwan.moves.jeogeum = { sup: true, f: [F('supA_1', 6, { inv: true, glint: true, say: '내 피 같은 돈이다!!' }), F('supA_2', 4, { inv: true }), F('supA_3', 5), F('supAm2_4', 3),
+  F('supAx_5', 7, { spawn: PIGGY }), F('supAx_6', 6), F('supA_5', 8), F('supA_6', 24)] };
+// MAX: 작은 저금통 3개 연달아 -> 황금 저금통을 머리 위로 키움 -> 던져서 대폭발
+CHARS.kimjunhwan.moves.hanpun = { sup: true, maxsup: true, f: [F('supA_1', 6, { inv: true, glint: true, fog: [300, 'coin'] }), F('supA_2', 4, { inv: true }), F('supA_3', 5), F('supAm2_4', 3),
+  F('supAx_5', 6, { spawn: Object.assign({ y: -74 }, PIGGY_S) }), F('supAx2_3', 4), F('supAx2_4', 6, { spawn: Object.assign({ y: -82 }, PIGGY_S) }), F('supAx2_2', 4), F('supAx2_5', 7, { spawn: Object.assign({ y: -48 }, PIGGY_S) }),
+  F('supAx_2', 5), F('supAx_3', 20, { bigpig: true, glint: true, say: '돈은 피보다 소중한 거야!!' }), F('supAx_4', 4), F('supAx_5', 10, { spawn: PIGGY_G, quake: 1 }), F('supAx_6', 8), F('supAx2_7', 8), F('supAx2_8', 34)] };
+delete CHARS.kimjunhwan.moves.hanpun2;   // 예전 주머니 털기
 applySupDm();   // 초필 데미지 배율 (KOF98 기준)
 // 기술표: 접어 두고 눌러서 펼침 (2026-12-20 사용자: 스크롤이 너무 길어). 펼친 상태는 기술표가 바뀌어도 유지
 let movesKey = null;
@@ -3561,7 +3607,7 @@ function update() {
   checkHit(p1, p2); checkHit(p2, p1); checkJumpHit(p1, p2); checkJumpHit(p2, p1);
   // 장풍끼리 부딪힘 (2026-12-20 사용자): 서로 다른 사람의 날아가는 장풍이 만나면 같이 사라짐. 초필 장풍(pow 2)은 보통 장풍(pow 1)을 지우고 계속 감
   for (const a of projs) for (const b of projs) {
-    if (a === b || a.owner === b.owner || a.ping || a.pend || b.ping || b.pend || a.life <= 0 || b.life <= 0 || a.facing === b.facing) continue;
+    if (a === b || a.owner === b.owner || a.zone || b.zone || a.ping || a.pend || b.ping || b.pend || a.life <= 0 || b.life <= 0 || a.facing === b.facing) continue;
     const ax = a.x + (a.v || 4.5) * a.facing, bx = b.x + (b.v || 4.5) * b.facing;
     if ((ax - bx) * a.facing < -((a.r || 26) + (b.r || 26)) * 0.6 || Math.abs((a.y || 0) - (b.y || 0)) > 50) continue;   // 아직 안 만남 / 높이가 너무 다름
     if ((a.x - b.x) * a.facing > 20) continue;   // 이미 서로 지나감
@@ -3578,6 +3624,19 @@ function update() {
       if (pr.t === (pr.hitT || 44)) { fxs.push({ k: 'star', from: 1, n: 2, per: 5, t: 0, x: pr.x, facing: 1, y: GROUND - 70, center: true }); if (Math.abs(pr.x - tgt.x) < pr.r + bodyB(tgt) && !cur(tgt).inv && tgt.move !== 'carried') resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 2, proj: true, sup: pr.pow >= 2, kd: !!pr.kd }, pr.x - (Math.sign(tgt.x - pr.x) || 1) * 30); pr.life = Math.min(pr.life, 10); }
       continue;
     }
+    if (pr.zone) {   // 저금통 폭발 자리: 제자리에서 여러 번 때리고 마지막에 날림
+      pr.t++; pr.life--; const z = pr.zone, last = z.n * z.every;
+      if (pr.t <= last + z.every && pr.t % z.every === 0) {
+        const fin = pr.t > last; if (fin) coinBurst(pr.x, 70, Math.round(26 * z.big), z.big);
+        if (Math.abs(pr.x - tgt.x) < pr.r + bodyB(tgt) && !cur(tgt).inv && tgt.move !== 'carried' && vPos(tgt) < 120) {
+          const s0 = tgt.stun; resolve(pr.owner, tgt, { d: fin ? z.end : z.d, st: z.st, push: 0.3, proj: true, sup: true, kd: fin }, pr.x - pr.facing * 60); tgt.stun = s0;   // 기절 수치는 안 쌓음 (MAX가 맞으면 무조건 기절까지 가던 것)
+        }
+        fxs.push({ k: 'boom', from: 1, n: 2, per: fin ? 8 : 4, t: 0, x: pr.x + (fin ? 0 : Math.sin(pr.t * 2.1) * 26 * z.big), facing: pr.facing, y: GROUND - 70 - (fin ? 0 : Math.cos(pr.t * 1.7) * 22 * z.big), center: true, sc: fin ? z.big * 1.15 : z.big * 0.6 });
+        if (fin) { if (fxOn) shake = Math.max(shake, Math.round(12 * z.big)); if (z.big > 2) { ctrFlash = 8; redFlash = 0; } sfx('hitSP'); sfx('thud'); }
+      }
+      continue;
+    }
+    if (pr.trail && pr.t % pr.trail === 0) coinDrop(pr);
     if (pr.pend) {   // 김준환 굴비 진자: 제자리에서 좌우로 흔들림, 지나가며 머리를 침 (앉으면 피함), 맞힌 뒤 잠깐 쉼
       pr.t++; pr.life--; pr.x = pr.bx + Math.sin(pr.t * 0.07) * 60; if (pr.cool > 0) pr.cool--;
       if (!pr.cool && Math.abs(pr.x - tgt.x) < pr.r + bodyB(tgt) && !cur(tgt).inv && tgt.move !== 'carried' && !crouching(tgt) && !(tgt.y > 40)) { pr.cool = 50; resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 2, proj: true, sup: pr.pow >= 2 }, pr.x - Math.sign(tgt.x - pr.x) * 30); }
@@ -3590,11 +3649,17 @@ function update() {
     }
     const ph = -(pr.y || -70), pv = (pr.r || 26) * 0.6, tH = vPos(tgt);   // 높이 판정: 장풍 높이 ± 반지름 0.6배 와 몸이 겹쳐야 (높이 뛰어 넘으면 안 맞음)
     if (Math.abs(pr.x - tgt.x) < (pr.r || 26) + bodyB(tgt) && pr.life > 0 && !cur(tgt).inv && tgt.move !== 'carried' && !(pr.high && crouching(tgt)) && !(pr.low && tgt.y > 14) && ph - pv <= tH + bodyH(tgt) && ph + pv >= tH) {
-      pr.life = 0; const hp0 = tgt.hp; resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 3, proj: true, sup: pr.pow >= 2, low: !!pr.low, kd: !!pr.kd }, pr.x - pr.facing * 30);
+      pr.life = 0; const hp0 = tgt.hp, stun0 = tgt.stun; resolve(pr.owner, tgt, { d: pr.d, st: pr.st, push: 3, proj: true, sup: pr.pow >= 2, low: !!pr.low, kd: !!pr.kd }, pr.x - pr.facing * 30);
       if (pr.slow && tgt.hp < hp0) { if (!(tgt.slowT > 0)) tgt.slowT = pr.slow;   // 이미 느려진 중이면 시간 다시 늘리지 않음 (겹치지 않게)
         fxs.push({ k: 'pspark', from: 1, n: 2, per: 6, t: 0, x: tgt.x, facing: 1, y: GROUND - 80, center: true }); }   // 정재원 펜: 맞으면 잠깐 느려짐
       if (pr.conf && tgt.hp < hp0) { tgt.confT = pr.conf; say(tgt.ch.name + ' 가스라이팅 당함! 3초 동안 ← → 가 뒤바뀜'); }
-      if (pr.boom) { fxs.push({ k: 'boom', from: 1, n: 2, per: 8, t: 0, x: tgt.x, facing: pr.facing, y: GROUND - 70, center: true }); if (fxOn) shake = Math.max(shake, 12); say('저금통 폭발!'); }
+      if (pr.burst) {   // 저금통이 깨짐: 동전이 튀고, 연타가 있으면 그 자리에 폭발을 남김
+        tgt.stun = stun0;
+        const b = pr.burst; coinBurst(tgt.x, -pr.y, Math.round(14 * b.big), b.big); if (fxOn) shake = Math.max(shake, Math.round(9 * b.big)); sfx('thud');
+        fxs.push({ k: 'boom', from: 1, n: 2, per: 6, t: 0, x: tgt.x, facing: pr.facing, y: GROUND + pr.y, center: true, sc: b.big });
+        const blk = tgt.move === 'block' || tgt.move === 'cblock', zn = blk ? 0 : b.n, k = pr.d / PIG_D(pr);   // 막히면 폭발이 한 번으로 짧게 끝남 (막은 쪽이 먼저 움직여 반격 가능). 깎이는 양은 같음
+        if (b.n) projs.push({ k: 'zone', zone: { n: zn, every: b.every, d: b.d * k, end: (b.end + (blk ? b.n * b.d : 0)) * k, big: b.big, st: blk ? 20 : 40 }, x: tgt.x, y: -70, facing: pr.facing, owner: pr.owner, life: (zn + 1) * b.every + 14, t: 0, r: 40 + 22 * b.big, pow: 2 });
+      }
       if (pr.hitfx) fxs.push({ k: 'hairfx', from: 5, n: 2, t: 0, per: 6, x: tgt.x - pr.facing * 10, facing: pr.facing, y: GROUND - 78, center: true });
     }
   }
@@ -3609,6 +3674,7 @@ function update() {
   for (const q of [p1, p2]) if (q.sayB && q.sayB.n > 0) q.sayB.n--;
   for (const q of [p1, p2]) if (q.tauntT > 0) { q.tauntT--; if (q.move !== 'taunt' && q.tauntT > 40) q.tauntT = 40; }   // 도발 중 맞으면 말풍선이 빨리 사라짐
   for (const f of fxs) f.t++;
+  coinStep();
   fxs = fxs.filter(f => f.t < f.n * f.per);
   if (redFlash > 0) redFlash--;
   // 잔상: 빠른 기술에서 3틱마다 지난 모습 저장
@@ -4396,7 +4462,7 @@ function drawSelect() {
     // 크기·불투명도 줄이기: 회오리·폭발이 캐릭터를 덮지 않게 [크기, 불투명도]
     const st = FXSTYLE[f.k] || [1, 1];
     ctx.save(); ctx.globalAlpha = st[1]; ctx.translate(Math.round(x), Math.round(f.y)); if (facing < 0) ctx.scale(-1, 1);
-    ctx.scale(st[0], st[0]);
+    ctx.scale(st[0] * (f.sc || 1), st[0] * (f.sc || 1));
     ctx.drawImage(im, f.center ? -im.width / 2 : 0, -im.height / 2); ctx.restore();
   }
   if (superFlash > 0 && superOwner) {
@@ -4418,13 +4484,16 @@ function drawSelect() {
   }
   if (superFlash > 0 && superOwner) superCutIn();   // 이름 띠 위에 그려야 MAX 얼굴이 보임
   ctx.save(); worldXf();
+  for (const p of [p1, p2]) { const fb = p.fr && cur(p); if (fb && fb.bigpig) drawBigPig(p, fb); }
   for (const pr of projs) {
+    if (pr.zone) { drawZone(pr); continue; }
     const im = FX[pr.k + '_' + ((pr.from || 1) + Math.floor(pr.t / pr.per) % pr.n)]; if (!im) continue;
     if (pr.pend) { ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pr.bx, 0); ctx.lineTo(Math.round(pr.x), GROUND + pr.y - im.height / 2 + 4); ctx.stroke(); }
-    ctx.save(); ctx.translate(Math.round(pr.x), GROUND + pr.y + (pr.dy || 0)); if (pr.glow) ctx.filter = 'brightness(1.12) drop-shadow(0 0 1px #3a1c00) drop-shadow(0 0 3px ' + pr.glow + ')'; if (pr.facing < 0) ctx.scale(-1, 1); if (pr.sc) ctx.scale(pr.sc, pr.sc);
+    ctx.save(); ctx.translate(Math.round(pr.x), GROUND + pr.y + (pr.dy || 0)); if (pr.glow) ctx.filter = 'brightness(1.12) drop-shadow(0 0 1px #3a1c00) drop-shadow(0 0 3px ' + pr.glow + ')'; if (pr.facing < 0) ctx.scale(-1, 1); if (pr.sc) ctx.scale(pr.sc, pr.sc); if (pr.gold) ctx.filter = GOLDF; if (pr.spin) ctx.rotate(pr.t * pr.spin);
     ctx.drawImage(im, Math.round(im.width * (pr.ox != null ? pr.ox : -0.5)), -im.height / 2); ctx.restore();
     if (pr.txt) { ctx.save(); ctx.fillStyle = '#7a1020'; ctx.font = 'bold 9px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pr.txt, Math.round(pr.x), GROUND + pr.y - 4 * (pr.sc || 1)); ctx.restore(); }
   }
+  if (COINP.length) drawCoins();
   for (const p of [p1, p2]) { const fb = p.fr && cur(p); if (!fb || !fb.beam) continue;   // 이진우 궁 각!: 화면 끝까지 레이저
     const x0 = p.x + p.facing * 40, x1 = p.facing > 0 ? WR + 10 : WL - 10, y = GROUND - fb.beam, hh = (/Max$/.test(p.move) ? 14 : 10) + (frameN % 4 < 2 ? 3 : 0);
     const red = /Max$/.test(p.move), bc = red ? '255,40,40' : '60,220,255';   // 2026-12-20 사용자: MAX 궁 각은 빨간 광선 (더 굵게)
