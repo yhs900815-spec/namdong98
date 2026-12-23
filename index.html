@@ -2867,6 +2867,15 @@ for (const [key, want] of Object.entries(SUP_TAIL)) {
   CHARS[id].moves[mv] = Object.assign({}, m, { f: m.f.map((f, i) => { if (i <= li) return f; const t = Math.max(1, Math.round(f.t * left / rest)); rest -= f.t; left = Math.max(1, left - t); return SUPTIME_SC(f, t / f.t); }) });
   delete CHARS[id].moves[mv]._W; delete CHARS[id].moves[mv]._S;
 }
+// 초필 시작 동작 줄이기 (2026-12-23 사용자: 이진우 궁 각! 선행 동작이 길어 맞추기 힘듦. 51 / MAX 64틱 -> 18틱). 첫 공격 앞 장면을 [그림, 틱]만 남김
+// 18틱 = 강손·강발을 맞힌 뒤 이어 쓰면 맞는 가장 긴 값 (20틱이면 막힘, 실측)
+const SUP_HEAD = { 'jinwoo/gunggak': [['sup2_1', 5], ['sup2_2', 3], ['sup2_3', 5], ['sup2_4', 3], ['sup2m2_5', 2]], 'jinwoo/gunggakMax': [['sup2_1', 5], ['sup2_2', 3], ['sup2_3', 5], ['sup2_4', 3], ['sup2m2_5', 2]] };
+for (const [key, list] of Object.entries(SUP_HEAD)) {
+  const [id, mv] = key.split('/'), m = CHARS[id] && CHARS[id].moves[mv]; if (!m) continue;
+  const i = m.f.findIndex(SUPTIME_HK), head = list.map(([s, t]) => { const f = m.f.slice(0, i).find(q => q.s === s); return f && Object.assign({}, f, { t }); }).filter(Boolean);
+  CHARS[id].moves[mv] = Object.assign({}, m, { f: head.concat(m.f.slice(i)) });
+  delete CHARS[id].moves[mv]._W; delete CHARS[id].moves[mv]._S;
+}
 applySupDm();   // 초필 데미지 배율 (KOF98 기준)
 // 기술표: 접어 두고 눌러서 펼침 (2026-12-20 사용자: 스크롤이 너무 길어). 펼친 상태는 기술표가 바뀌어도 유지
 let movesKey = null;
