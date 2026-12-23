@@ -1242,6 +1242,7 @@ function showFx(p, o, k) {
   const f = p.facing, cx = Math.max(WL + 70, Math.min(WR - 70, o.x)), put = (n, x, y, sc, a) => fxs.push(Object.assign({ k: n, from: 1, n: 2, per: 5, t: 0, x, facing: f, y: GROUND - y, center: true, sc }, a));
   if (!p.show || p.show.mv !== p.move) p.show = { mv: p.move, l: [] };
   const S = p.show, add = (n, x) => S.l.push({ k: n, x, t: 0, end: 0 }), stop = n => { for (const q of S.l) if (q.k === n && !q.end) q.end = 1; }, bang = (n, sn) => { if (fxOn) shake = Math.max(shake, n); sfx('thud'); if (sn) sfx(sn); };
+  if (hsbShow(p, o, k, S, add, stop, bang, put, cx)) return;
   if (k === 'conf') imgBurst('confetti', o.x, 90, 5, 4, 0.3);
   else if (k === 'house') { const hx = Math.max(WL + 100, Math.min(WR - 100, cx)); add('house', hx); bang(16); for (const d of [-74, 74]) put('dust', hx + d, 14, 1.4, { n: 4, per: 4 }); }
   else if (k === 'houseEnd') { stop('house'); for (const d of [-60, 0, 60]) { put('dust', cx + d, 22, 2, { n: 4, per: 5 }); barBurst(cx + d, 100, 11, 7); } bang(30, 'hitSP'); }
@@ -1254,14 +1255,118 @@ function showFx(p, o, k) {
   else if (k === 'cake') add('cake', cx);
   else if (k === 'cakeHit') { stop('spk'); put('cream', cx, 52, 1.7, { per: 9 }); put('star', cx, 60, 2.2, { per: 6 }); for (const d of [-50, 50]) put('dust', cx + d, 18, 1.8, { n: 4, per: 5 }); imgBurst('cream', cx, 60, 14, 6.5, 0.3); imgBurst('confetti', cx, 90, 14, 7, 0.4); bang(26, 'hitSP'); ctrFlash = 8; }
 }
-const SHOW_LIFE = { board: 40, cake: 40 };
+// ===== 홍새별 초필 무대 (그림만, 2026-12-23): 포장마차 / 술잔 / 계산서 / 가발 / 소개팅 앱 / 큰 하트 / 암전 / 소주병 더미 =====
+const HEADS = new WeakMap();
+function headScan(im) {   // 그림에서 머리 자리 (맨 위 12%의 가운데), 그림마다 한 번만
+  let r = HEADS.get(im); if (r) return r; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data; let y0 = -1, sx = 0, n = 0, a = 1e9, b = 0;
+  for (let y = 0; y < c.height; y++) { let m = 0; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 120) m++; if (y0 < 0 && m > 3) y0 = y; if (y0 >= 0) { if (y > y0 + 14) break; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 120) { sx += x; n++; a = Math.min(a, x); b = Math.max(b, x); } } }
+  r = { x: n ? sx / n : c.width / 2, y: Math.max(0, y0), w: Math.max(18, Math.min(30, b - a)) }; HEADS.set(im, r); return r;
+}
+// 머리 자리를 미리 재 둠 (홍새별이 나오는 판만, 라운드 시작 때 조금씩): 초필 중에 처음 재면 순간 느려짐
+const WARMH = {};
+function warmHeads(ids) { if (!ids.includes('hongsaebyeol')) return; for (const id of ids) { if (!id || WARMH[id]) continue; WARMH[id] = true;
+  ensureChar(id).then(() => { const S1 = SPR[id][0], ks = Object.keys(S1).filter(k => id === 'hongsaebyeol' ? /^(maxsup|idle|hitreact|guardhit)/.test(k) : /^(idle|walk|run|hit|guardhit|crouch|jump|ko|airhit|falldown|getup|backstep)/.test(k)); let i = 0;
+    (function step() { const t0 = performance.now(); while (i < ks.length && performance.now() - t0 < 4) { const im = S1[ks[i++]]; if (im) headScan(im); } if (i < ks.length) setTimeout(step, 20); })(); }); } }
+function headOf(o) {
+  const fr = cur(o); if (!fr) return null; let s = fr.s, x = o.x, y = 0;
+  if (o.move === 'carried' && o.carry) { const c = o.carry, v = o.cs && o.cs.by === c.by ? o.cs : c; s = c.s; x = c.by.x + c.by.facing * v.dx; y = v.dy; }
+  else if (o.move === 'jump' || o.move === 'land') { if (o.move === 'jump') s = jumpSprite(o); y = footOf(o.set, s) - 3 - (o.y || 0); }
+  else if (fr.air != null) y = footOf(o.set, s) - 3 - vPos(o);
+  const im = o.set[s]; if (!im) return null; const h = headScan((SPR[o.cid] && SPR[o.cid][0][s]) || im), ds = o.ch.drawSc || 1;
+  return { x: x + o.facing * (h.x - anchorX(im)) * ds, y: GROUND + (h.y - (im.height - 4) + y) * ds, w: h.w * ds };
+}
+const CUP_W = ['소주', '맥주', '폭탄주'];
+function hsbShow(p, o, k, S, add, stop, bang, put, cx) {
+  const f = p.facing, last = () => S.l[S.l.length - 1];
+  if (/^(cup|billHit|shards|swipe|heartHit|dark|bighrt)$/.test(k) && p.sayB) p.sayB.n = Math.min(p.sayB.n, 10);   // 말풍선이 그림을 가리지 않게
+  if (k[0] === '!') { add('word', p.x + f * (20 + (S.wn || 0) % 2 * 56)); const q = last(); q.w = k.slice(1); q.y = 96 + ((S.wn || 0) * 37 % 60); q.r = [-0.18, 0.14, -0.08, 0.2][(S.wn || 0) % 4]; S.wn = (S.wn || 0) + 1; if (fxOn) shake = Math.max(shake, 10); return true; }
+  if (k === 'pocha') { const hx = Math.max(WL + 112, Math.min(WR - 112, (p.x + o.x) / 2)); add('pocha', hx); last().cups = 0; bang(16); for (const d of [-96, 0, 96]) put('dust', hx + d, 12, 1.4, { n: 4, per: 4 }); return true; }
+  if (k === 'cup') { const n = S.cn || 0; S.cn = n + 1; add('cup', o.x); last().n = n; for (const q of S.l) if (q.k === 'pocha') q.cups = n + 1; imgBurst('foam', o.x, 100, 4 + n * 3, 3, 0.35); return true; }
+  if (k === 'bill') { add('bill', cx); sfx('whooshH'); return true; }
+  if (k === 'billHit') { put('star', cx, 40, 1.9, { per: 7 }); put('crack', cx, 24, 2, { per: 8 }); for (const d of [-46, 46]) put('dust', cx + d, 16, 1.7, { n: 4, per: 5 }); imgBurst('bill', cx, 60, 14, 6, 0.45); bang(24, 'hitSP'); ctrFlash = 6; return true; }
+  if (k === 'wig') { add('wig', o.x); return true; }
+  if (k === 'wigOff') { const h = headOf(o); add('wigoff', h ? h.x : o.x); last().y = h ? h.y : GROUND - 110; last().f = f; for (const q of S.l) if (q.k === 'wig') q.end = 12; bang(10); return true; }
+  if (k === 'shards') { imgBurst('lheart', cx, 70, 14, 6.5, 0.4); put('star', cx, 50, 1.8, { per: 6 }); for (const d of [-40, 40]) put('dust', cx + d, 16, 1.5, { n: 4, per: 5 }); bang(22, 'hitSP'); return true; }
+  if (k === 'app') { add('app', (p.x + o.x) / 2); last().n = 1; last().at = 0; last().ic = o.ch.icon; return true; }
+  if (k === 'nopeOff') { hsbShow(p, o, 'wigOff', S, add, stop, bang, put, cx); k = 'nope'; }
+  if (k === 'swipe' || k === 'nope') { for (const q of S.l) if (q.k === 'app') { if (k === 'swipe') { q.n++; q.at = q.t; q.no = null; sfx('tick'); } else { q.no = q.t; put('lheart', o.x, 146, 1, { from: 3, n: 2, per: 7 }); bang(8, 'counter'); } } return true; }
+  if (k === 'bighrt') { stop('app'); add('bighrt', cx); sfx('whooshH'); return true; }
+  if (k === 'heartHit') { for (const q of S.l) if (q.k === 'bighrt') q.cr = q.t; put('star', cx, 60, 2.7, { per: 7 }); put('crack', cx, 26, 3, { per: 9 }); for (const d of [-56, 56]) put('dust', cx + d, 18, 2, { n: 4, per: 5 }); imgBurst('lheart', cx, 80, 26, 8, 0.45); bang(30, 'hitSP'); ctrFlash = 10; return true; }
+  if (k === 'dark') { add('dark', 0); last().o = o; sfx('ko'); return true; }
+  if (k === 'lights') { stop('dark'); S.l = S.l.filter(q => q.k !== 'word'); S.l.unshift({ k: 'heap', x: cx, t: 0, end: 0 }); sfx('tick'); return true; }
+  if (k === 'heapHit') { for (const q of S.l) if (q.k === 'heap') q.cr = q.t; imgBurst('bottle', cx, 50, 14, 7.5, 0.6); imgBurst('splash', cx, 50, 5, 5, 0.4); put('star', cx, 46, 2.4, { per: 7 }); put('crack', cx, 24, 2.8, { per: 9 }); for (const d of [-56, 0, 56]) put('dust', cx + d, 18, 2, { n: 4, per: 5 }); bang(30, 'hitSP'); ctrFlash = 8; return true; }
+  return false;
+}
+function heartPath(r) { ctx.beginPath(); ctx.moveTo(0, r * 0.95); ctx.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.9, -r * 1.15, 0, -r * 0.45); ctx.bezierCurveTo(r * 0.9, -r * 1.15, r * 1.5, -r * 0.1, 0, r * 0.95); }
+function drawSoju(x, y, rot, z) {   // 거대 소주병 (가상의 상표)
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(z, z); const g = ctx.createLinearGradient(-13, 0, 13, 0); g.addColorStop(0, '#0f5a35'); g.addColorStop(0.3, '#4fc98a'); g.addColorStop(0.5, '#1f8a55'); g.addColorStop(1, '#0a3f26');
+  const body = e => { ctx.beginPath(); ctx.moveTo(-13 - e, 42 + e); ctx.lineTo(-13 - e, -8); ctx.quadraticCurveTo(-12 - e, -20, -5 - e, -27); ctx.lineTo(-5 - e, -44 - e); ctx.lineTo(5 + e, -44 - e); ctx.lineTo(5 + e, -27); ctx.quadraticCurveTo(12 + e, -20, 13 + e, -8); ctx.lineTo(13 + e, 42 + e); ctx.closePath(); };
+  ctx.fillStyle = '#06230f'; body(1.6); ctx.fill(); ctx.fillStyle = g; body(0); ctx.fill(); ctx.fillStyle = '#d8dde2'; ctx.fillRect(-6, -48, 12, 7); ctx.fillStyle = '#f4fbf4'; ctx.fillRect(-13, -2, 26, 27); ctx.fillStyle = '#1f8a55'; ctx.fillRect(-13, -2, 26, 3); ctx.fillRect(-13, 22, 26, 3);
+  ctx.font = '900 9px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#d0141e'; ctx.fillText('한병', 0, 7); ctx.fillText('더!', 0, 16); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-9, -8, 2.5, 48); ctx.restore();
+}
+function drawWig(w) {   // 긴 생머리 가발: 뒤로 넘긴 머리 + 양옆 머리 + 앞머리 + 리본. (0,0) = 정수리
+  const z = w / 24; ctx.scale(z, z); ctx.lineJoin = 'round'; ctx.strokeStyle = '#120608'; ctx.lineWidth = 1.6; const g = ctx.createLinearGradient(-16, 0, 16, 0); g.addColorStop(0, '#3a1a16'); g.addColorStop(0.5, '#8a4630'); g.addColorStop(1, '#3a1a16'); ctx.fillStyle = g;
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * 2, -5); ctx.quadraticCurveTo(d * 19, -5, d * 18, 14); ctx.quadraticCurveTo(d * 17, 32, d * 21, 46); ctx.quadraticCurveTo(d * 13, 48, d * 10, 42); ctx.quadraticCurveTo(d * 12, 22, d * 11, 9); ctx.quadraticCurveTo(d * 6, 5, d * 2, 5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-13, 9); ctx.quadraticCurveTo(-14, -8, 0, -8); ctx.quadraticCurveTo(14, -8, 13, 9); ctx.lineTo(8, 6); ctx.lineTo(4, 9); ctx.lineTo(0, 6); ctx.lineTo(-4, 9); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff4f94'; ctx.beginPath(); ctx.moveTo(9, -5); ctx.lineTo(1, -12); ctx.lineTo(1, 1); ctx.closePath(); ctx.moveTo(9, -5); ctx.lineTo(18, -12); ctx.lineTo(18, 1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffd0e2'; ctx.beginPath(); ctx.arc(9.5, -5, 2.6, 0, 7); ctx.fill();
+}
+const HSB_DRAW = {
+  pocha(q, p, dy, al, box, txt) {
+    ctx.translate(q.x, GROUND + 3 + dy); const w = 104; for (const x of [-w + 6, w - 10]) box(x, -112, 5, 112, '#9aa0a8'); ctx.fillStyle = 'rgba(60,18,10,0.72)'; ctx.fillRect(-w + 8, -110, w * 2 - 16, 74);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(0, -86, 4, 0, -86, 100); g.addColorStop(0, 'rgba(255,190,90,0.42)'); g.addColorStop(1, 'rgba(255,120,20,0)'); ctx.fillStyle = g; ctx.fillRect(-w + 8, -110, w * 2 - 16, 108); ctx.restore();
+    box(-w + 10, -38, w * 2 - 20, 38, '#8a5a34'); ctx.fillStyle = '#b98352'; ctx.fillRect(-w + 6, -42, w * 2 - 12, 6); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#6f4526' : '#7d4f2c'; ctx.fillRect(-w + 12 + i * 31, -35, 29, 34); }
+    for (let i = 0; i < 3 + q.cups * 3; i++) drawSoju(-88 + (i * 53 % 178), -56, 0, 0.32);
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff2de' : '#e2571e'; ctx.beginPath(); const x = -w - 8 + i * 27; ctx.moveTo(-w * 0.72 + i * 18.7, -146); ctx.lineTo(-w * 0.72 + (i + 1) * 18.7, -146); ctx.lineTo(x + 27, -110); ctx.arc(x + 13.5, -110, 13.5, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#3a1408'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    box(-46, -142, 92, 24, '#fff6e2', '#3a1408'); txt('포장마차', 0, -129.5, 16, '#c4161c');
+    for (const x of [-66, -22, 22, 66]) { const sw = Math.sin(frameN * 0.08 + x) * 2; ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, -108); ctx.lineTo(x + sw, -92); ctx.stroke(); ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(x + sw, -89, 4, 0, 7); ctx.fill(); }
+  },
+  cup(q, p) {   // 상대 입으로 쏟아지는 거대 술잔: 소주잔 -> 맥주잔 -> 폭탄주
+    const o = p === p1 ? p2 : p1, h = headOf(o); if (!h) return; const f = p.facing, u = Math.min(1, q.t / 5), z = 0.9 + q.n * 0.22, tilt = 1.75 * u, cx = h.x - f * 25 * z, cy = h.y - 24 * z - (1 - u) * 14; const liq = ['#dff4ff', '#ffb52e', '#ff7a2e'][q.n];
+    if (q.t > 4) { ctx.strokeStyle = liq; ctx.lineCap = 'round'; ctx.lineWidth = (3.5 + q.n * 2) * (1 + 0.15 * Math.sin(q.t)); ctx.beginPath(); ctx.moveTo(cx + f * 13 * z, cy + 6 * z); ctx.quadraticCurveTo(h.x, cy + 8 * z, h.x + f * 1, h.y + 14); ctx.stroke(); ctx.fillStyle = q.n ? '#fff6dc' : '#ffffff'; for (let i = 0; i < 7; i++) { const a = q.t * 0.5 + i * 0.9, r = 5 + (q.t * 3 + i * 7) % 18; ctx.beginPath(); ctx.arc(h.x + Math.cos(a) * r, h.y + 14 + Math.sin(a) * r * 0.6, 1.8, 0, 7); ctx.fill(); } }
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(f * z, z); ctx.rotate(tilt); const W2 = q.n ? 14 : 11, H2 = q.n ? 19 : 12; if (q.n) { ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-W2 - 2, 0, 9, 1.4, 4.9); ctx.stroke(); }
+    ctx.fillStyle = '#1b2430'; ctx.fillRect(-W2 - 1.5, -H2 - 1.5, W2 * 2 + 3, H2 * 2 + 3); ctx.fillStyle = '#cfe6f5'; ctx.fillRect(-W2, -H2, W2 * 2, H2 * 2); ctx.fillStyle = liq; ctx.fillRect(-W2 + 2, -H2 + 6, W2 * 2 - 4, H2 * 2 - 9); if (q.n) { ctx.fillStyle = '#fffdf2'; ctx.fillRect(-W2 - 1, -H2 - 3, W2 * 2 + 2, 8); } ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-W2 + 3, -H2 + 7, 3, H2 * 2 - 12); if (q.n === 2) { ctx.fillStyle = '#c9f2d6'; ctx.fillRect(-5, -2, 10, 11); ctx.strokeStyle = '#1f8a55'; ctx.lineWidth = 1.2; ctx.strokeRect(-5, -2, 10, 11); } ctx.restore();
+  },
+  bill(q, p, dy, al, box, txt) {
+    const v = Math.min(1, q.t / 13), hgt = 128; ctx.translate(q.x, GROUND + 4 - (1 - v * v) * 270); ctx.rotate((1 - v) * 0.4 - 0.05); ctx.fillStyle = '#17130f'; ctx.fillRect(-45.5, -hgt - 1.5, 91, hgt + 3); ctx.fillStyle = '#fffdf4'; ctx.fillRect(-44, -hgt, 88, hgt); ctx.fillStyle = '#17130f'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(-44 + i * 9.8, 2); ctx.lineTo(-39 + i * 9.8, -5); ctx.lineTo(-34 + i * 9.8, 2); ctx.fill(); }
+    txt('계 산 서', 0, -hgt + 15, 14, '#17130f'); ctx.fillRect(-38, -hgt + 26, 76, 1.5); [['소주', '× 12'], ['맥주', '× 25'], ['폭탄주', '× 99']].forEach(([a, b], i) => { txt(a, -20, -hgt + 39 + i * 14, 9, '#333'); txt(b, 22, -hgt + 39 + i * 14, 9, '#333'); }); ctx.fillStyle = '#17130f'; ctx.fillRect(-38, -hgt + 78, 76, 1.5); txt('합계 전부 너', 0, -hgt + 94, 12, '#d0141e');
+  },
+  wig(q, o) { const h = headOf(o); if (!h) return; ctx.translate(h.x, h.y + 3 - (1 - Math.min(1, q.t / 6)) * 30); drawWig(h.w); if (frameN % 24 < 12) { ctx.fillStyle = '#ff7ab4'; for (const d of [-26, 26]) { ctx.save(); ctx.translate(d, -6); heartPath(4); ctx.fill(); ctx.restore(); } } },
+  wigoff(q) { const t = q.t, y = Math.min(GROUND - 8, q.y - 3.2 * t + 0.2 * t * t); ctx.translate(q.x + q.f * Math.min(t, 34) * 2.2, y); ctx.rotate(q.f * Math.min(t, 34) * 0.13); drawWig(24); },
+  app(q, p, dy, al, box, txt) {   // 소개팅 앱: 매칭 -> 카드가 뒤집히면 상대 얼굴
+    const o = p === p1 ? p2 : p1; q.x += (Math.max(WL + 60, Math.min(WR - 60, (p.x + o.x) / 2)) - q.x) * 0.12; ctx.translate(q.x, GROUND - 48 + (1 - Math.min(1, q.t / 9)) * 170); ctx.rotate(-0.05); const w = 104, h = 142;
+    ctx.fillStyle = '#0c0e14'; ctx.beginPath(); ctx.roundRect(-w / 2 - 6, -h - 8, w + 12, h + 18, 12); ctx.fill(); ctx.strokeStyle = '#ff7ab4'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#ffe3ee'; ctx.fillRect(-w / 2, -h, w, h); ctx.fillStyle = '#ff4f94'; ctx.fillRect(-w / 2, -h, w, 17); txt('두근두근 소개팅', 0, -h + 9, 9.5, '#fff');
+    const n = Math.min(3, q.n), bad = q.no != null, sl = Math.max(0, 1 - (q.t - q.at) / 6) * 90; ctx.beginPath(); ctx.rect(-w / 2, -h, w, h); ctx.clip(); ctx.translate(sl, 0); const fl = bad ? Math.abs(Math.cos(Math.min(1, (q.t - q.no) / 6) * Math.PI)) : 1; ctx.translate(0, -h / 2 - 12); ctx.save(); ctx.scale(Math.max(0.05, fl), 1);
+    box(-40, -40, 80, 82, bad ? '#3a4a66' : '#ffb9d2', '#8a2050');
+    if (bad && q.ic) ctx.drawImage(q.ic, -38, -38, 76, 76); else { ctx.fillStyle = '#7a2a50'; ctx.beginPath(); ctx.arc(0, -10, 17, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 40, 32, 24, 0, Math.PI, 0); ctx.fill(); for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(d * 16, 6, 7, 27, 0, 0, 7); ctx.fill(); } txt('?', 0, -8, 24, '#ffe3ee'); }
+    ctx.restore(); box(-40, -40, 26, 14, '#fff', '#8a2050'); txt(n + '번', -27, -32.5, 9, '#c0205a'); if (bad) { ctx.save(); ctx.rotate(-0.2); ctx.strokeStyle = '#ff2030'; ctx.lineWidth = 3; ctx.strokeRect(-34, 8, 68, 25); ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(-32, 10, 64, 21); txt('남 자', 0, 21, 17, '#e01020'); ctx.restore(); }
+  },
+  bighrt(q) {   // 거대 하트가 떨어지다 반으로 쪼개짐
+    const v = Math.min(1, q.t / 15), c = q.cr != null ? q.t - q.cr : -1, R = 62, y = GROUND - 62 - (1 - v * v) * 250; ctx.globalAlpha *= c < 0 ? 1 : Math.max(0, 1 - c / 34);
+    for (const d of [-1, 1]) { ctx.save(); ctx.translate(q.x + (c > 0 ? d * Math.min(60, c * 3.4) : 0), y + (c > 0 ? c * c * 0.03 : 0)); if (c > 0) ctx.rotate(d * Math.min(0.9, c * 0.05)); ctx.beginPath(); const Z = [0, 10, -8, 9, -6, 0], Y = [-70, -40, -14, 10, 34, 70]; ctx.moveTo(d * 120, -90); ctx.lineTo(0, -90); Z.forEach((x, i) => ctx.lineTo(x, Y[i])); ctx.lineTo(0, 90); ctx.lineTo(d * 120, 90); ctx.closePath(); ctx.clip();
+      heartPath(R + 3); ctx.fillStyle = '#6a0a34'; ctx.fill(); heartPath(R); const g = ctx.createRadialGradient(-20, -26, 4, 0, 0, R * 1.3); g.addColorStop(0, '#ffc2da'); g.addColorStop(0.35, '#ff4f94'); g.addColorStop(1, '#c00a50'); ctx.fillStyle = g; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.ellipse(-30, -26, 11, 7, -0.7, 0, 7); ctx.fill(); ctx.restore(); }
+    if (q.t > 9 || c >= 0) { ctx.strokeStyle = '#3a0418'; ctx.lineWidth = 2.5; if (c < 0) { ctx.beginPath(); [[0, -44], [10, -34], [-8, -14], [9, 10], [-6, 34], [0, 56]].forEach(([x, yy], i) => ctx[i ? 'lineTo' : 'moveTo'](q.x + x, y + yy)); ctx.stroke(); } }
+  },
+  dark(q, p) {   // 필름 끊김: 눈꺼풀처럼 감겼다가 뜸. 깜깜할 때는 눈만 보임
+    ctx.globalAlpha = 1; const u = q.end ? 1 - Math.min(1, q.end / 11) : Math.min(1, q.t / 7), mid = GROUND - 95, L = WL - 60, w = WR - WL + 120, hh = 170 * (1 - u); ctx.fillStyle = '#030208';
+    ctx.beginPath(); ctx.rect(L, GROUND - 320, w, 420); if (u < 1) ctx.ellipse((WL + WR) / 2, mid, w * 0.62, Math.max(0.1, hh), 0, 0, Math.PI * 2, true); ctx.fill('evenodd');
+    if (u >= 1) { const o = q.o; ctx.fillStyle = '#fff'; const e = (x, y, dz) => { for (const d of [-6, 6]) { if (dz) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + d - 3, y - 3); ctx.lineTo(x + d + 3, y + 3); ctx.moveTo(x + d + 3, y - 3); ctx.lineTo(x + d - 3, y + 3); ctx.stroke(); } else { ctx.beginPath(); ctx.ellipse(x + d, y, 4, frameN % 40 < 4 ? 0.6 : 3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#030208'; ctx.fillRect(x + d + Math.sin(frameN * 0.35 + d) * 1.6 - 1, y - 1, 2, 2); ctx.fillStyle = '#fff'; } } }, a = headOf(p), b = headOf(o); if (a) e(a.x, a.y + 15, false); if (b) e(b.x, b.y + 15, true); }
+  },
+  word(q, p, dy, al) { const k = q.t < 5 ? 2.2 - q.t * 0.24 : 1; ctx.globalAlpha = al * Math.min(1, q.t / 2); ctx.translate(Math.max(WL + 44, Math.min(WR - 44, q.x)), GROUND - q.y); ctx.rotate(q.r); ctx.scale(k, k); ctx.textAlign = 'center'; outlineText(q.w, 0, 0, '900 25px "Malgun Gothic", sans-serif', '#ffe14a', '#d0141e', 5); },
+  heap(q) {   // 상대를 덮은 소주병 더미
+    if (q.cr != null) return; ctx.globalAlpha = 1; ctx.translate(q.x, GROUND + 4); const j = Math.sin(frameN * 0.25) * 0.02; for (const [x, y, r, z] of [[-46, -16, 1.45, 0.86], [44, -15, -1.5, 0.86], [-4, -15, 1.62, 0.9], [-26, -36, 0.9, 0.85], [27, -37, -1.0, 0.85], [-54, -40, 0.35, 0.72], [56, -40, -0.3, 0.72], [2, -60, 0.12, 0.92]]) drawSoju(x, y, r + j, z);
+  },
+};
+const SHOW_LIFE = { board: 40, cake: 40, cup: 22, bill: 46, word: 26, wigoff: 44 }, SHOW_FRONT = new Set(['board', 'cake', 'cup', 'bill', 'wigoff', 'bighrt', 'dark', 'word', 'heap']);
 function showStep(p) { const S = p.show; if (!S) return; for (const q of S.l) { q.t++; if (q.end) q.end++; else if (p.move !== S.mv || (SHOW_LIFE[q.k] && q.t > SHOW_LIFE[q.k] - 12)) q.end = 1; } S.l = S.l.filter(q => q.end < 13); if (!S.l.length && p.move !== S.mv) p.show = null; }
 function drawShow(p, front) {
   const S = p.show; if (!S) return;
   const box = (x, y, w, h, c, e) => { ctx.fillStyle = e || '#17130f'; ctx.fillRect(x - 1.5, y - 1.5, w + 3, h + 3); ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, txt = (s, x, y, n, c) => { ctx.font = '900 ' + n + 'px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = c; ctx.fillText(s, x, y); };
   for (const q of S.l) {
-    if ((q.k === 'board' || q.k === 'cake') !== front) continue;
+    if (q.k === 'wig') continue;
+    if (SHOW_FRONT.has(q.k) !== front) continue;
     const u = Math.min(1, q.t / 9), dy = -Math.pow(1 - u, 2) * 240, al = q.end ? Math.max(0, 1 - q.end / 12) : 1; ctx.save(); ctx.globalAlpha = al;
+    if (HSB_DRAW[q.k]) { HSB_DRAW[q.k](q, p, dy, al, box, txt); ctx.restore(); continue; }
     if (q.k === 'house') {   // 집: 창밖은 낮밤이 바뀜
       ctx.translate(q.x, GROUND + 4 + dy); const W2 = 84, HH = 104, dark = Math.floor(q.t / 24) % 2;
       box(-W2, -HH, W2 * 2, HH, '#c9a877'); ctx.fillStyle = '#b8935f'; for (let i = -W2 + 10; i < W2; i += 20) ctx.fillRect(i, -HH, 8, HH - 18); box(-W2, -16, W2 * 2, 16, '#8a5a34');
@@ -1287,15 +1392,16 @@ function drawShow(p, front) {
   }
 }
 // ===== 윤종희 사형 집행 (그림만). p.court = { t, x: 상대 자리, mv, max, st: 도장들 } · 장의 gv = 거대 판사봉 (up 들기 / down 내리치기 / hold 멈춤) =====
+const CT_END = /집행|전역|안 나간다|원금|축 결혼|계산은 너|꽝!|헌팅 대실패/;
 function courtFx(p, o, w) {
   const f = p.facing, ox = Math.max(WL + 40, Math.min(WR - 40, o.x)), put = (n, x, y, sc, a) => fxs.push(Object.assign({ k: n, from: 1, n: 2, per: 5, t: 0, x, facing: f, y: GROUND - y, center: true, sc }, a));
   if (!p.court || p.court.mv !== p.move) p.court = { t: 0, x: ox, mv: p.move, max: !!(MV(p)[p.move] && MV(p)[p.move].maxsup), st: [] };
-  const C = p.court; if (C.mv === 'chakhan2' || /집행|전역|안 나간다|원금|축 결혼/.test(w)) C.x = ox; if (w === 'court') { sfx('counter'); return; }
+  const C = p.court; if (C.mv === 'chakhan2' || CT_END.test(w)) C.x = ox; if (w === 'court') { sfx('counter'); return; }
   if (w === 'dust') { put('dust', ox, 16, 1.6, { n: 4, per: 4 }); return; }
   if (w === 'bang') { put('star', ox, 26, 1.7); put('dust', ox, 16, 1.7, { n: 4, per: 4 }); put('crack', ox, 24, 2, { per: 7 }); if (fxOn) shake = Math.max(shake, 20); ctrFlash = 4; sfx('thud'); return; }
-  const end = /집행|전역|안 나간다|원금|축 결혼/.test(w), i = C.st.length, stp = !C.max ? 50 : w.length <= 3 ? 58 : 74, off = 46 + Math.max(0, 46 - (C.x - p.x) * f); if (C.room == null) C.room = (f > 0 ? WR - C.x : C.x - WL) > off + stp * 2.4; const room = C.room;   // 말풍선(쓴 사람 머리 위)에 안 가리는 쪽에 찍음
+  const end = CT_END.test(w), i = C.st.length, stp = w.length > 3 ? 74 : C.max ? 58 : 50, off = 46 + Math.max(0, 46 - (C.x - p.x) * f); if (C.room == null) C.room = (f > 0 ? WR - C.x : C.x - WL) > off + stp * 2.4; const room = C.room;   // 말풍선(쓴 사람 머리 위)에 안 가리는 쪽에 찍음
   if (end) C.st = [];
-  C.st.push({ w, t: 0, end, x: end ? 0 : room ? (off + i * stp) * f : -(130 + i * stp) * f, y: end ? (w === '축 결혼' ? 152 : 122) : 146 - (i % 2) * 12, r: end ? -0.12 : [-0.2, 0.12, -0.1][i % 3] }); sfx('thud'); sfx('tick');
+  C.st.push({ w, t: 0, end, x: end ? 0 : room ? (off + i * stp) * f : -(130 + i * stp) * f, y: end ? (w === '축 결혼' ? 152 : /꽝|대실패|너!/.test(w) ? 150 : 122) : !room && stp > 70 ? 158 - i * 27 : 146 - (i % 2) * 12, r: end ? -0.12 : [-0.2, 0.12, -0.1][i % 3] }); sfx('thud'); sfx('tick');
   if (end) { const m = C.max; put('star', ox, 40, m ? 2.8 : 1.8, { per: 7 }); put('dust', ox - 50, 18, m ? 2 : 1.4, { n: 4, per: 5 }); put('dust', ox + 50, 18, m ? 2 : 1.4, { n: 4, per: 5 }); put('crack', ox, 26, m ? 3.2 : 2.1, { per: 9 });
     if (m) for (const d of [-58, 58]) put('maxfx', ox + d, 82, 1.6, { from: 2, n: 3, per: 7 }); if (fxOn) shake = Math.max(shake, m ? 30 : 20); ctrFlash = m ? 10 : 5; redFlash = 0; sfx('hitSP'); }
 }
@@ -1491,7 +1597,7 @@ function reset() {
   saidOnce = new Set();   // 필살기 말풍선: 라운드마다 처음 한 번만
   timer = roundTime() * 60; rState = roundNo === 1 ? 'intro' : 'ready'; rT = 0; rWinner = -1; lastSec = 99;
   const keepPow = roundNo > 1 && p1 && p2 && p1.cid === pick[0] && p2.cid === pick[1] ? [[p1.pstock, p1.gauge], [p2.pstock, p2.gauge]] : null;   // 2026-12-21 사용자: KOF98처럼 파워 스톡·게이지를 다음 라운드로 이어감
-  p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0; warm2P(pick[1]);
+  p1 = mk(120, 1, pick[0], 0); p2 = mk(262, -1, pick[1], 1); fogT = 0; warm2P(pick[1]); warmHeads(pick);
   setMove(p1, 'idle'); setMove(p2, 'idle'); voiceLoad(pick[0]); voiceLoad(pick[1]);
   if (!NET.on && gameMode === 'practice') p1.pstock = STOCK_MAX; else { p1.pstock = 1; p2.pstock = 1; }
   if (keepPow && !isPractice()) [p1, p2].forEach((p, i) => { p.pstock = Math.max(0, Math.min(STOCK_MAX, keepPow[i][0] || 0)); p.gauge = keepPow[i][1] || 0; });   // 첫 라운드만 1개로 시작
@@ -2133,7 +2239,7 @@ const SUP_MEASURED = {
   hyunwoo: { jeonyeok: 28.75, daegi: 24.0, hokhan: 19.17, daegiMax: 37.0 },
   hyukjun: { jipda: 18.02, jaem: 19.22, silso: 19.2, jaemMax: 27.67 },
   hanminhee: { semina: 20.34, ddeok: 15.51, sangjang: 25.76, meoktwi: 14.41 },
-  hongsaebyeol: { cha2: 16.46, yeoja: 14.6, hunting: 21.59, film: 18.58 },
+  hongsaebyeol: { cha2: 14.4, yeoja: 14.67, hunting: 21.02, film: 17.99 },
   kimjunhwan: { jeogeum: 8.12, dureum: 12.28, hanpun: 12.48, dureumMax: 13.21 },
   jinwoo: { rank: 14.37, gunggak: 8.74, allkill: 19.71, gunggakMax: 12.62 },
   taeyoung: { chukga: 10.78, honey: 19.22, cake: 15.01, honeyMax: 26.43 },
@@ -2741,7 +2847,7 @@ const NAMES_JN = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기�
 const NAMES_SH = Object.assign({}, BASIC_NAMES, { throwA: '명품 가디건 넘기기', slide: '명품 로퍼 쓸기', card: '블랙카드', gold: '금괴', sp2: '명품 쇼핑백', sp3: '아빠 찬스', sp4: '롱다리 킥', sp5: '큰 머리 박치기',
   nhp: '손목시계 손등치기', nhk: '로퍼 콕', moneyrain: '머니 레인', lifebuy: '넌 얼마냐?', chairman: '회장님 등장' });
 const NAMES_HSB = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기기', sp1: '원샷 굴리기', sp2: '뉴페 불러봐~', sp3: '비틀 스텝', sp4: '건배!', sp5: '여자 찾기', sp5b: '…남자잖아', sp3b: '취권 받아치기!',
-  airsp: '하늘에서 여자 찾기', airsp2: '…남자잖아', slap: '취권 팔꿈치', nhp: '술병 콩', nhk: '슬리퍼 차기', cha2: '2차 가자!', cha2b: '2차 가자!', film: 'MAX 필름 끊김!!',
+  airsp: '하늘에서 여자 찾기', airsp2: '…남자잖아', slap: '취권 팔꿈치', nhp: '술병 콩', nhk: '슬리퍼 차기', cha2: '2차 가자!', cha2b: '2차 가자!', film: 'MAX 필름 끊김!!', film2: 'MAX 필름 끊김!!',
   yeoja: '여자 찾기 대작전!', yeoja2: '여자 찾기 대작전!', hunting: 'MAX 헌팅 대실패!!', hunting2: 'MAX 헌팅 대실패!!' });
 const K = s => s.split(' ').map(x => '<kbd>' + x + '</kbd>').join('');
 const HELP_HEAD = '<span style="color:#999">손 = <kbd>A</kbd> 또는 <kbd>D</kbd>, 발 = <kbd>S</kbd> 또는 <kbd>F</kbd></span><br>';
@@ -3191,6 +3297,37 @@ const SONG = (ks, w, n) => ks.map((k, i) => F(k, n, Object.assign({ hit: { r: 16
 T.cake = { sup: true, maxsup: true, trail: true, f: [F('supA_1', 8, { inv: true, glint: true, fog: [420, 'petal'] }), F('supAm2_2', 5, { inv: true }), F('supA_2', 9, { inv: true, say: '추, 추, 축가 부르겠습니다…', sw: 'spk' }), F('supAm2_3', 4, { inv: true }),
   ...SONG(['supA_3', 'supAx_1'], '1절', 12), ...SONG(['supA_4', 'supAx_2'], '2절', 12), ...SONG(['supA_3', 'supA_4', 'supAx_3'], '3절', 12),
   F('supA_5', 13, { glint: true, sw: 'cake', hit: { r: 165, d: 1, st: 34, push: 0 } }), F('supA_5', 14, { hit: { r: 175, d: 13, st: 40, kd: true }, quake: 1, ct: '축 결혼', sw: 'cakeHit' }), F('supAm2_6', 10), F('maxsup_8', 26, { say: '이, 이겼다… 케이크 값은 축의금에서…' })] }; }
+// 홍새별 초필 4개 (2026-12-23 사용자: 좀 더 재밌게). 발 = 술자리, 손 = 헌팅. 시작 동작·닿는 거리·막기·공중판은 그대로
+{ const M = CHARS.hongsaebyeol.moves, I = { inv: true }, C = (c, k, y) => ({ inv: true, carry: [c, y || 0, k] });
+// 2차 가자!: 포장마차가 떨어짐 -> 소주·맥주·폭탄주 -> 거대 계산서
+const DRINK = (w, g, a, b) => [F(a, 5, C(30, 'guardhit_4')), F(b, 13, Object.assign(C(32, 'hitreact_3'), { grab: g, gs: 5, sw: 'cup', ct: w })), F('supAx_7', 7, C(32, 'hitreact_2'))];
+M.cha2b = { sup: true, grab: true, trail: true, f: [F('supA_2', 7, Object.assign(C(30, 'guardhit_3'), { dx: 4, say: '2차 가자!' })), F('supAm2_3', 10, Object.assign(C(30, 'guardhit_3'), { dx: 3, sw: 'pocha' })),
+  ...DRINK('1차 소주', 4, 'supA_3', 'supA_4'), ...DRINK('2차 맥주', 4, 'supA_3', 'supAm2_4'), ...DRINK('3차 폭탄', 5, 'supA_3', 'supAm2_5'),
+  F('supB_5', 13, Object.assign(C(46, 'hitreact_2'), { dx: 0.01, glint: true, sw: 'bill' })), F('supB_4', 11, { carry: [46, 0, LIE], grab: 11, release: 'down', quake: 1, slamBig: true, sw: 'billHit', ct: '계산은 너!' }), F('supBm2_6', 5), F('supB_6', 13)] };
+// 여자 찾기 대작전!: 거울 보고 머리 빗기 -> 가발 쓴 상대에게 돌진 -> 가발이 벗겨짐
+const HEAD = (m, sw) => Object.assign({}, m, { f: m.f.map((x, i) => i === 0 ? Object.assign({}, x, { s: 'sup2x_1' }) : x.heart ? Object.assign({}, x, { s: 'sup2x_2', sw }) : x) });
+M.yeoja = HEAD(M.yeoja, 'wig'); M.hunting = HEAD(M.hunting, 'wig');
+const SLAP = (n, g) => Array.from({ length: n }, (_, i) => F(['sup2_6', 'sp5_7', 'sup2m2_6', 'sp5_7'][i % 4], 4, Object.assign(C(36, i % 2 ? 'hitreact_1' : 'hitreact_2'), { grab: g, gs: 5, dx: 3.75 })));
+M.yeoja2 = { sup: true, grab: true, trail: true, f: [F('sup2x_4', 8, Object.assign(C(38, 'hitreact_2'), { dx: 1.5, sw: 'wig' })), F('sup2_5', 13, Object.assign(C(38, 'hitreact_2'), { dx: 1.5, say: '…또 남자잖아!!', heartBreak: true, sw: 'wigOff' })),
+  ...SLAP(6, 2.4), F('sup2m2_7', 7, Object.assign(C(38, 'hitreact_2'), { glint: true })),
+  F('sup2_7', 10, { dx: 2.4, carry: [38, 0, 'hitreact_3'], grab: 10, release: 'down', quake: 1, slamBig: true, fx: ['splash', 2, 6, 40, -60, true], sw: 'shards', ct: '꽝!' }), F('sup2m2_8', 7), F('sup2_8', 12)] };
+// MAX 헌팅 대실패: 소개팅 앱 1·2·3번이 전부 상대 -> 거대 하트가 쪼개짐 -> 울면서 소주
+const DATE = (i, n, say) => [F(['sup2x_2', 'sup2x2_1', 'sup2x_2'][i], 9, Object.assign(C(38, 'hitreact_2'), { dx: 1, sw: i ? 'swipe' : 'app' })), F(['sup2_5', 'sup2x_5', 'sup2_5'][i], 11, Object.assign(C(38, 'hitreact_2'), { dx: 1, say, sw: 'nope' })), ...SLAP(n, 2)];
+M.hunting2 = { sup: true, maxsup: true, grab: true, trail: true, f: [F('sup2x_4', 6, Object.assign(C(38, 'hitreact_2'), { sw: 'wig' })), ...DATE(0, 3, '남자!').map((x, i) => i === 1 ? Object.assign({}, x, { sw: 'nopeOff' }) : x), ...DATE(1, 3, '남자!'), ...DATE(2, 5, '또 남자!!'),
+  F('sup2x2_3', 11, Object.assign(C(46, 'hitreact_2'), { dx: 0.01, glint: true, sw: 'bighrt' })), F('sup2x_5', 5, C(46, 'hitreact_2')),
+  F('sup2_7', 10, { carry: [46, 0, 'hitreact_3'], grab: 13, release: 'down', quake: 1, slamBig: true, sw: 'heartHit', ct: '헌팅 대실패' }), F('sup2x2_7', 7), F('sup2x2_8', 12, { say: '…오늘도 꽝이네. 소주나 마시자.' })] };
+// MAX 필름 끊김: 취권 난타 -> 화면이 꺼지고 소리만 -> 켜지면 상대는 소주병 더미, 본인은 길바닥 -> 벌떡 일어나며 더미가 터짐
+const to = x => x.hit ? Object.assign({}, x, { hit: Object.assign({}, x.hit, { gb: true, strike: true, grabTo: 'film2' }) }) : x;
+M.film = Object.assign({}, M.film, { f: M.film.f.map((x, i) => Object.assign({}, to(x), x.fog ? { fog: [330, 'drunk'] } : {})) });
+const HIT = (k, t, c, op, g, o) => F(k, t, Object.assign(C(c, op, o && o.y), { grab: g, gs: 4 }, o));
+const DK = (k, c, op, g, w) => [F(k, 7, Object.assign(C(c, op), { dx: 0.01, grab: g, gs: 4, sw: '!' + w })), F('maxsupx2_2', 5, C(c, op))];
+M.film2 = { sup: true, maxsup: true, grab: true, trail: true, f: [F('maxsupx2_1', 2, { inv: true, glint: true }), F('maxsupx2_1', 3, C(64, 'hitreact_2')), F('maxsupx2_1', 3, C(46, 'hitreact_2')),
+  HIT('maxsupx2_3', 6, 44, 'hitreact_1', 1.5, { dx: 2 }), HIT('hkick_4', 6, 46, 'hitreact_3', 1.5, { dx: 2 }), HIT('maxsup_3', 6, 42, 'hitreact_2', 1.5, { dx: 2 }), HIT('maxsupx2_4', 6, 46, 'hitreact_1', 1.5, { dx: 2 }),
+  HIT('maxsupx2_5', 6, 44, 'hitreact_3', 1.5, { y: -12 }), HIT('maxsupx2_6', 8, 42, 'ko_2', 1.5, { y: -30 }), HIT('maxsup_4', 6, 42, 'hitreact_2', 1.5, { dx: 2 }), HIT('maxsup_5', 7, 42, 'hitreact_1', 1.5),
+  F('maxsupx_2', 14, Object.assign(C(42, 'hitreact_2'), { glint: true, fx: ['swirl', 2, 8, 0, -130, true] })), F('maxsupx_2', 16, Object.assign(C(42, 'hitreact_2'), { sw: 'dark' })),
+  ...DK('maxsup_3', 42, 'hitreact_1', 1.5, '퍽!'), ...DK('maxsupx2_4', 44, 'hitreact_3', 1.5, '쨍그랑!'), ...DK('maxsupx_6', 44, 'hitreact_2', 1.5, '우당탕!'), ...DK('maxsup_5', 42, 'hitreact_1', 1.5, '와장창!'),
+  F('maxsup_6', 16, Object.assign(C(84, LIE), { dx: 0.01, grab: 3, gs: 8, sw: '!쿵!!' })), F('maxsup_6', 9, C(84, LIE)), F('maxsup_6', 40, Object.assign(C(84, LIE), { sw: 'lights', fx: ['zzz', 2, 20, 0, -50, true] })),
+  F('maxsupm2_7', 5, C(84, LIE)), F('maxsup_7', 10, { carry: [84, 0, LIE], grab: 9, release: 'down', quake: 1, slamBig: true, sw: 'heapHit' }), F('maxsupm2_8', 4), F('maxsup_8', 15, { say: '어..나 또 길에서 잔 건가..?' })] }; }
 delete CHARS.kimjunhwan.moves.hanpun2;   // 예전 주머니 털기
 applySupDm();   // 초필 데미지 배율 (KOF98 기준)
 // 기술표: 접어 두고 눌러서 펼침 (2026-12-20 사용자: 스크롤이 너무 길어). 펼친 상태는 기술표가 바뀌어도 유지
@@ -4724,6 +4861,7 @@ function drawSelect() {
   ctx.save();
   if (shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake * 0.6));
   // 배경: 2P(상대) 캐릭터의 전용 배경 (KOF처럼 상대 동네에서 싸움). 박근표는 소방서 앞 거리
+  if (fogT > 0 && fogK === 'drunk') { const w = Math.min(1, fogT / 30); ctx.translate(W / 2, H / 2); ctx.rotate(Math.sin(frameN * 0.07) * 0.045 * w); ctx.scale(1 + 0.09 * w + Math.sin(frameN * 0.11) * 0.02 * w, 1 + 0.09 * w - Math.sin(frameN * 0.11) * 0.02 * w); ctx.translate(-W / 2, -H / 2); }   // 필름 끊김: 화면이 술 취한 듯 출렁임
   ctx.drawImage(p2.ch.stageImg || bg, 0, 0);
   // MAX 초필 화면 덮기: 눈보라(박현우) / 담배 연기(최혁준)
   if (fogT > 0) {
@@ -4750,7 +4888,7 @@ function drawSelect() {
   drawShow(p1, false); drawShow(p2, false); drawCage(p1, false); drawCage(p2, false); drawCourt(p1, false); drawCourt(p2, false);
   // 붙잡힌(눕혀진) 쪽을 먼저 그려서 잡은 쪽이 위에 오게
   const order = p1.move === 'carried' ? [p1, p2] : p2.move === 'carried' ? [p2, p1] : superOwner && superFlash > 0 ? [superOwner === p1 ? p2 : p1, superOwner] : [p2, p1];
-  for (const p of order) { if (p.maxT > 0 && p.move !== 'carried') drawMaxAura(p); drawFighter(p); }
+  for (const p of order) { if (p.maxT > 0 && p.move !== 'carried') drawMaxAura(p); drawFighter(p); const S = (p === p1 ? p2 : p1).show, g = S && S.l.find(q => q.k === 'wig'); if (g) { ctx.save(); ctx.globalAlpha = g.end ? Math.max(0, 1 - g.end / 12) : 1; HSB_DRAW.wig(g, p); ctx.restore(); } }   // 가발은 쓴 사람 바로 위에
   drawCage(p1, true); drawCage(p2, true);
   // 기절: 머리 위에서 별이 빙글빙글
   for (const p of [p1, p2]) if (p.move === 'dizzy') {
