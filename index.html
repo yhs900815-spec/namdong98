@@ -2496,7 +2496,7 @@ const NAMES_HSB = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기�
 const K = s => s.split(' ').map(x => '<kbd>' + x + '</kbd>').join('');
 const HELP_HEAD = '<span style="color:#999">손 = <kbd>A</kbd> 또는 <kbd>D</kbd>, 발 = <kbd>S</kbd> 또는 <kbd>F</kbd></span><br>';
 const CHARS = {
-  pyo: { name: '박근표', nick: '대머리 소방관', base: ROOT + '도트/pyo/', counts: COUNTS, fx: FXCOUNTS, recolor: recolorPyo, moves: MOVES, decide: decidePyo, names: NAMES,
+  pyo: { comic: true, name: '박근표', nick: '대머리 소방관', base: ROOT + '도트/pyo/', counts: COUNTS, fx: FXCOUNTS, recolor: recolorPyo, moves: MOVES, decide: decidePyo, names: NAMES,
     pow: 0.65, /* 2026-12-23 사용자 요청 조정, 전 0.71 */ walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
     help: '<h3>특수기·잡기</h3>정수리 찍기: ' + K('→') + '+' + K('A') + '<br>소방 슬라이딩: ' + K('↘') + '+' + K('S') + ' 짧게 · ' + K('↘') + '+' + K('F') + ' 길게<br>구조 들쳐메기: 가까이서 ' + K('→') + '+' + K('D') +
       '<br>박치기 잡기: 가까이서 ' + K('→') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (팔꿈치 올려치기·무릎 꽂기)<h3>필살기</h3>' + HELP_HEAD + '최후의 한 가닥 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느린 장풍, 강손 = 빠른 장풍)<br>' +
@@ -3361,7 +3361,7 @@ function drawKeyMenu(bx, by, bw, bh) {
   outlineText(keyWait ? 'Esc 취소 · 다른 동작이 쓰던 키면 서로 맞바뀜' : '↑↓ 고르기 · A/Enter 바꿀 동작 고르기 · Esc 닫기', W / 2, by + bh - 6, '7px "Malgun Gothic", sans-serif', '#99a', '#000', 2);
 }// ===== 설정 메뉴 (2026-12-20): Esc 또는 O로 열고 닫음. 이 컴퓨터에 저장(localStorage). 혼자 할 때는 열면 게임이 멈춤 =====
 // 온라인 대전은 두 컴퓨터가 같아야 해서 라운드 시간·승리 라운드는 기본값(60초·2판)을 씀
-const SET_DEF = { bgm: 6, sfx: 8, cpu: 1, time: 60, rounds: 2, fx: 1 };
+const SET_DEF = { bgm: 6, sfx: 8, cpu: 1, time: 60, rounds: 2, fx: 1, mo: 1 };
 let SET = Object.assign({}, SET_DEF);
 try { const sv = JSON.parse(localStorage.getItem('nf_settings') || '{}'); for (const k in SET_DEF) if (typeof sv[k] === 'number') SET[k] = sv[k]; } catch (e) {}
 const SET_ITEMS = [
@@ -3371,6 +3371,7 @@ const SET_ITEMS = [
   { k: 'time', name: '라운드 시간', vals: [30, 60, 99], txt: ['30초', '60초', '99초'], net: true },
   { k: 'rounds', name: '이기는 판 수', vals: [1, 2, 3], txt: ['1판', '2판 (기본)', '3판'], net: true },
   { k: 'fx', name: '타격 연출', vals: [1, 0], txt: ['켜기', '끄기 (멈춤·흔들림 없음)'], net: true },
+  { k: 'mo', name: '동작 부드럽게', vals: [1, 0], txt: ['켜기', '끄기 (예전 방식)'] },
   { k: 'keys', name: '키 바꾸기 ▶' },
   { k: 'reset', name: '처음 값으로 되돌리기' },
   { k: 'close', name: '닫기' }];
@@ -3406,8 +3407,8 @@ function drawMenu() {
   ctx.textAlign = 'center';
   outlineText('설정', W / 2, by + 18, 'bold 13px "Malgun Gothic", sans-serif', '#ffe14a', '#000', 3);
   SET_ITEMS.forEach((it, i) => {
-    const y = by + 36 + i * 16, on = i === menuCur, lockNet = NET.on && it.net;
-    if (on) { ctx.fillStyle = 'rgba(255,225,74,0.16)'; ctx.fillRect(bx + 6, y - 11, bw - 12, 15); }
+    const y = by + 35 + i * 14.6, on = i === menuCur, lockNet = NET.on && it.net;
+    if (on) { ctx.fillStyle = 'rgba(255,225,74,0.16)'; ctx.fillRect(bx + 6, y - 10, bw - 12, 14); }
     ctx.textAlign = 'left';
     outlineText(it.name, bx + 14, y, (on ? 'bold ' : '') + '9px "Malgun Gothic", sans-serif', lockNet ? '#667' : on ? '#fff' : '#bbc', '#000', 2);
     if (it.vals) {
@@ -3645,10 +3646,72 @@ function supPolish(p, s) {
   if (st.rep && age < 4) { o.flash = 1 - age / 4; o.dx += Math.round(3 * (1 - age / 4)); }
   return o;
 }
+// ===== 동작 부드럽게 (2026-12-23 사용자: 킹오브에 비해 딱딱거림). 그리기 전용: 판정·이동·온라인 동기화 계산에는 안 씀 =====
+// 1) 출발·정지: 그려지는 위치가 속도를 살짝 늦게 따라가고(최대 4칸) 몸이 기움  2) 자세가 크게 바뀔 때 앞 자세의 키·무게중심에서 이어짐
+// 3) 동작이 바뀔 때 앞 그림을 3틱만 옅게  4) 1~4틱짜리 그림이 들쭉날쭉한 구간은 고르게 나눠 보여 줌  5) 때릴 때 앞으로 툭, 맞을 때 뒤로 젖혀짐
+const MO = [{}, {}], MO_INFO = new WeakMap(), MO_SEG = new WeakMap(), MO_CV = document.createElement('canvas');
+const MO_LOOP = ['idle', 'walk', 'run'], MO_SKIP = ['jump', 'land', 'knock', 'ko', 'getup', 'carried', 'held', 'roll'], MO_EVEN = ['s', 't', 'dx', 'inv', 'armor', 'glint'];
+function moInfo(im) {   // 그림의 무게중심(발 기준점에서 몇 칸 옆)과 키. 1/4 크기로 한 번만 잼
+  let r = MO_INFO.get(im); if (r) return r;
+  r = { cx: 0, h: im.height - 4 };
+  try {
+    const w = Math.max(1, im.width >> 2), h = Math.max(1, im.height >> 2); MO_CV.width = w; MO_CV.height = h;
+    const g = MO_CV.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data; let n = 0, sx = 0, top = h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 100) { n++; sx += x; if (y < top) top = y; }
+    if (n) r = { cx: (sx / n + 0.5) * 4 - anchorX(im), h: im.height - 4 - top * 4 };
+  } catch (e) {}
+  MO_INFO.set(im, r); return r;
+}
+function moSprite(p, s) {   // 짧은 그림이 이어지는 구간: 전체 시간은 그대로, 그림만 고르게 (때리는 장면·공중·이펙트 장면은 제자리)
+  const mv = MV(p) && MV(p)[p.move], f = p.fr; if (!mv || mv.sup || mv.normal || p.loop || MO_SKIP.includes(p.move) || !f || f.length < 4) return s;
+  let seg = MO_SEG.get(f);
+  if (!seg) {
+    seg = []; const ok = q => q.t <= 4 && Object.keys(q).every(k => MO_EVEN.includes(k));
+    for (let i = 0; i < f.length;) { let j = i; while (j < f.length && ok(f[j])) j++; if (j - i >= 3) { const T = f.slice(i, j).reduce((a, q) => a + q.t, 0); for (let k = i, t0 = 0; k < j; t0 += f[k].t, k++) seg[k] = { i, n: j - i, T, t0 }; } i = Math.max(j, i + 1); }
+    MO_SEG.set(f, seg);
+  }
+  const g = seg[p.fi]; if (!g) return s;
+  return f[g.i + Math.min(g.n - 1, Math.floor((g.t0 + (p.tick || 0)) / g.T * g.n))].s;
+}
+function moPose(p, s, fr) {
+  const st = MO[p === p1 ? 0 : 1], o = p === p1 ? p2 : p1;
+  if (st.p !== p || frameN < st.f || frameN - st.f > 20) Object.assign(st, { p, f: frameN, px: p.x, rv: 0, ox: 0, ln: 0, lv: 0, kx: 0, s, move: p.move, mvF: p.mvF, fi: p.fi, at: -99, D: 1, dh: 0, dc: 0, gs: null, gAt: -99 });
+  const n = Math.min(4, frameN - st.f), held = p.move === 'carried' || p.move === 'held' || p.move === 'ko';
+  if (n > 0) {
+    const v = (p.x - st.px) / (frameN - st.f);
+    if (held || Math.abs(v) > 12) { st.rv = 0; st.ox = st.ln = st.lv = st.kx = 0; }
+    else for (let i = 0; i < n; i++) {
+      const a = v - st.rv; st.rv += a * 0.4;
+      st.ox = Math.max(-4, Math.min(4, (st.ox + st.rv - v) * 0.8));
+      st.lv = (st.lv + (Math.max(-0.05, Math.min(0.05, -a * 0.016)) - st.ln) * 0.28) * 0.68; st.ln = Math.max(-0.1, Math.min(0.1, st.ln + st.lv));
+      st.kx *= 0.72;
+    }
+    st.px = p.x; st.f = frameN;
+  }
+  const newMove = p.move !== st.move || p.mvF !== st.mvF;
+  if (newMove && ['hit', 'chit', 'block', 'cblock', 'gcrush'].includes(p.move)) { const away = Math.sign(p.x - o.x) || -p.facing, w = /block/.test(p.move) ? 0.45 : 1; st.lv += away * 0.034 * w; st.kx = away * 2.5 * w; }
+  if ((newMove || p.fi !== st.fi) && fr.hit && !held) { st.kx = p.facing * 3; st.lv += p.facing * 0.014; }   // 때리는 순간 몸이 앞으로 툭
+  if (s !== st.s) {
+    const A = p.set[st.s], B = p.set[s], calm = MO_LOOP.includes(p.move) && MO_LOOP.includes(st.move) && !newMove;
+    st.dh = st.dc = 0;
+    if (A && B && !calm && !MO_SKIP.includes(p.move) && !MO_SKIP.includes(st.move) && fr.air == null && !fr.lift && !fr.down && !st.air) {
+      const a = moInfo(A), b = moInfo(B), r = Math.max(0.8, Math.min(1.22, a.h / Math.max(20, b.h)));
+      st.at = fr.hit ? -99 : frameN; st.D = 5; st.dh = Math.abs(r - 1) > 0.03 ? r - 1 : 0; st.dc = Math.max(-14, Math.min(14, a.cx - b.cx)) * p.facing;
+      if (newMove && !fr.hit && !inHitstun(p)) { st.gs = st.s; st.gAt = frameN; }
+    }
+    st.s = s;
+  }
+  st.air = fr.air != null || !!fr.lift; st.move = p.move; st.mvF = p.mvF; st.fi = p.fi;
+  if (hitstop > 0) st.at = st.gAt = -99;   // 타격 멈춤 중에는 잔상·늘어남 없이 또렷한 자세로
+  const k = Math.max(0, 1 - (frameN - st.at) / st.D), w = 0.62 * k * k, sy = 1 + st.dh * w, ga = frameN - st.gAt;
+  return { dx: st.ox + st.kx + st.dc * w * 0.6, ln: st.ln, sy, sx: 1 / Math.sqrt(sy), prev: ga < 3 && st.gs && st.gs !== s ? st.gs : null, prevA: 0.34 * (1 - ga / 3) };
+}
 function drawFighter(p, o) {
   if (cur(p) && cur(p).hide) return;   // 먹튀: 화면 밖으로 도망간 동안 안 보임
   let fr = cur(p), s = fr.s, x = p.x, yOff = 0, facing = p.facing;
   if (p.move === 'carried' && p.carry) { const c = p.carry, v = p.cs && p.cs.by === c.by ? p.cs : c; s = c.s; x = c.by.x + c.by.facing * v.dx; yOff = v.dy; }
+  const smooth = SET.mo === 1; if (smooth) s = moSprite(p, s);
   if (fr.turn) facing = -facing;   // 뒤돌아 달아나는 장면 (한민희 먹튀)
   if (fr.lift) yOff -= fr.lift;
   if (fr.air != null) yOff = footOf(p.set, s) - 3 - (fr.airTo != null ? fr.air + (fr.airTo - fr.air) * Math.min(1, (p.tick || 0) / fr.t) : fr.air);   // airTo: 한 장 안에서 높이가 고르게 바뀜 (공중 초필 직선 비행)
@@ -3673,7 +3736,10 @@ function drawFighter(p, o) {
   }
   const ds = p.ch.drawSc || 1;   // 그림만 더 줄이기 (최혁준: 장거한 비율)
   const vib = hitstop > 0 && p.vibA ? (hitstop % 2 ? p.vibA : -p.vibA) : 0;   // 맞은 몸 떨림
-  ctx.translate(Math.round(x) + vib, GROUND); ctx.scale(facing < 0 ? -ds : ds, ds);
+  const mo = smooth ? moPose(p, s, fr) : null;
+  ctx.translate(mo ? Math.round((x + mo.dx) * RES) / RES + vib : Math.round(x) + vib, GROUND);   // 부드럽게: 실제 화면 점 단위로 이동 (예전엔 도트 한 칸 = 화면 3점씩 끊김)
+  if (mo) { ctx.transform(1, 0, -mo.ln, 1, 0, 0); ctx.scale(mo.sx, mo.sy); }
+  ctx.scale(facing < 0 ? -ds : ds, ds);
   if (p.sq && p.sq.t > 0) { const f = p.sq.t / p.sq.n, w = Math.sin(f * Math.PI * 0.5); ctx.scale(1 + (p.sq.sx - 1) * w, 1 + (p.sq.sy - 1) * w); }   // 코믹 늘어남·찌그러짐
   if (p.maxT > 0 && MAXDUR - p.maxT >= 8 && p.move !== 'carried') {   // MAX 불꽃 기운: 몸 모양 그대로 붉게 번지는 빛 (캐릭터 뒤)
     const pl = 0.5 + 0.5 * Math.sin(frameN * 0.3), k = 1.06 + 0.04 * pl, sil = silhouette(im);
@@ -3687,6 +3753,7 @@ function drawFighter(p, o) {
     if (im2) { const top2 = GROUND - (im2.height - 4) + yOff + (fr.air != null ? footOf(p.set, pol.prev) - footOf(p.set, s) : 0);
       ctx.save(); ctx.globalAlpha = pol.prevA; ctx.drawImage(im2, 0, 0, im2.width, im2.height, -anchorX(im2), top2 - GROUND, im2.width, im2.height); ctx.restore(); }
   }
+  if (mo && mo.prev && !pol && p.set[mo.prev]) { const q = p.set[mo.prev]; ctx.save(); ctx.globalAlpha = mo.prevA; ctx.drawImage(q, -anchorX(q), -(q.height - 4)); ctx.restore(); }
   ctx.drawImage(im, 0, 0, clip, im.height, -ax, top - GROUND, clip, im.height);
   if (pol && pol.flash > 0) { ctx.save(); ctx.filter = 'none'; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 * pol.flash; ctx.drawImage(im, 0, 0, clip, im.height, -ax, top - GROUND, clip, im.height); ctx.restore(); }
   ctx.restore();
@@ -4338,7 +4405,8 @@ function drawSelect() {
 let acc = 0, last = 0, slowSkip = 0;
 function loop(t) {
   if (!last) last = t;
-  acc += Math.min(100, t - last); last = t;
+  let dtF = t - last; if (Math.abs(dtF - 1000 / 60) < 1.2) dtF = 1000 / 60;   // 60Hz 화면: 시간 재는 오차로 한 틱을 건너뛰거나 두 번 도는 덜컥임 막기
+  acc += Math.min(100, dtF); last = t;
   while (acc >= 1000 / 60) {
     // 온라인: 상대 입력이 아직 안 왔으면 이 틱에서 기다림 (두 컴퓨터가 같은 틱을 같은 입력으로)
     if (menuOn && !NET.on) { acc = 0; break; }   // 설정 메뉴: 혼자 할 때는 멈춤
