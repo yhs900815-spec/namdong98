@@ -1213,6 +1213,7 @@ function coinStep() {
 }
 function drawCoins() {
   for (const c of COINP) { if (c.txt) { ctx.save(); ctx.globalAlpha = Math.min(1, (c.life - c.t) / 12); ctx.textAlign = 'center'; outlineText(c.txt, c.x, GROUND - c.y, 'bold 13px "Arial Black", Arial, sans-serif', '#7dff8a', '#063', 3); ctx.restore(); continue; }
+    if (c.bar) { ctx.save(); ctx.globalAlpha = Math.min(1, (c.life - c.t) / 10); ctx.translate(c.x, GROUND - c.y); ctx.rotate(c.rot + c.t * c.vr); ctx.fillStyle = '#20262c'; ctx.fillRect(-c.bar / 2 - 0.7, -1.7, c.bar + 1.4, 3.4); ctx.fillStyle = '#cfdae2'; ctx.fillRect(-c.bar / 2, -1, c.bar, 2); ctx.restore(); continue; }
     const im = FX[c.im || 'coin_' + (1 + (c.ph + (c.t >> 2)) % 4)]; if (!im) continue;
     ctx.save(); ctx.globalAlpha = Math.min(1, (c.life - c.t) / 10); ctx.translate(c.x, GROUND - c.y); if (c.im) ctx.rotate(c.rot + c.t * c.vr); ctx.scale(c.sc, c.sc); ctx.drawImage(im, -im.width / 2, -im.height / 2); ctx.restore(); }
 }
@@ -1227,6 +1228,51 @@ function drawZone(pr) {
   ctx.restore();
 }
 const GOLDF = 'sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.2) drop-shadow(0 0 2px #5a2c00) drop-shadow(0 0 8px #ffd23a)';
+// ===== 윤종희 철창 (p.cage = { x: 가운데, t, hit: 흔들림, side, max, end: 부서진 뒤 틱 }) =====
+const CG_W = 94, CG_H = 158;
+function cageFx(p, o, k) {
+  const f = p.facing, C = p.cage, put = (n, x, y, sc, a) => fxs.push(Object.assign({ k: n, from: 1, n: 2, per: 5, t: 0, x, facing: f, y: GROUND - y, center: true, sc }, a));
+  if (k === 'drop' || k === 'dropMax') { p.cage = { x: Math.max(WL + CG_W + 4, Math.min(WR - CG_W - 4, p.x + f * 20)), t: 0, hit: 0, side: 0, max: k === 'dropMax', end: 0, mv: p.move }; sfx('whooshH'); return; }
+  if (!C) return;
+  if (k === 'land') { for (const d of [-CG_W, 0, CG_W]) put('dust', C.x + d, 14, 1.3, { n: 4, per: 4 }); C.hit = 16; if (fxOn) shake = Math.max(shake, C.max ? 22 : 16); sfx('thud'); if (C.max) ctrFlash = 6; }
+  else if (k === 'spark') { put('star', o.x - f * 6, 62 + frameN % 5 * 8, 0.55, { per: 3 }); C.hit = Math.max(C.hit, 4); }
+  else if (k === 'wallF' || k === 'wallB') { const x = C.x + f * (k === 'wallF' ? 1 : -1) * CG_W; C.hit = 20; C.side = Math.sign(x - C.x); put('star', x, 74, 1.3); put('crack', x, 74, 1.5, { per: 7 }); barBurst(x, 80, 7, 3.5); if (fxOn) shake = Math.max(shake, 14); sfx('thud'); if (C.max) { C.zap = 16; ctrFlash = 4; } }
+  else if (k === 'rattleB') { C.hit = 8; C.side = -f; sfx('tick'); }
+  else if (k === 'floor') { put('dust', C.x + f * 22, 16, 1.7, { n: 4, per: 4 }); put('star', C.x + f * 22, 26, 1.4); C.hit = 18; C.side = 0; C.zap = 14; if (fxOn) shake = Math.max(shake, 18); sfx('thud'); }
+  else { C.end = 1; const m = C.max; put('star', C.x + f * 22, 50, m ? 2.6 : 1.7, { per: 7 }); put('crack', C.x + f * 22, 30, m ? 3 : 2, { per: 9 }); for (const d of [-60, 0, 60]) put('dust', C.x + d, 18, m ? 2 : 1.5, { n: 4, per: 5 });
+    for (const sd of [-1, 1]) barBurst(C.x + sd * CG_W * 0.7, 90, m ? 26 : 14, m ? 8 : 6); if (m) { ctrFlash = 10; redFlash = 0; } if (fxOn) shake = Math.max(shake, m ? 30 : 20); sfx('hitSP'); sfx('thud'); }
+}
+function barBurst(x, y, n, pw) { for (let i = 0; i < n; i++) { const a = Math.PI * (0.05 + 0.9 * ((i * 0.618) % 1)), v = pw * (0.5 + (i * 37 % 11) * 0.07); coinPut(x, y + (i * 29 % 60) - 30, Math.cos(a) * v, Math.sin(a) * v, 1, 40 + i % 22); const c = COINP[COINP.length - 1]; c.bar = 6 + i * 7 % 13; c.rot = i; c.vr = i % 2 ? 0.3 : -0.3; } }
+function cageStep(p) {
+  if (p.goX != null) { const fr = cur(p), left = Math.max(1, (fr ? fr.t : 1) - (p.tick || 0)); p.x += (p.goX - p.x) / left; clampX(p); if (Math.abs(p.goX - p.x) < 0.5) p.goX = null; }
+  const C = p.cage; if (!C) return;
+  C.t++; if (C.hit > 0) C.hit--; if (C.zap > 0) C.zap--;
+  if (C.end) { if (++C.end > 26) p.cage = null; } else if (p.move !== C.mv) C.end = 1;   // 도중에 끊기면 사라짐
+}
+let CG_MESH = null;
+function cageMesh() {   // 철망 무늬는 한 번만 그려 둠
+  if (CG_MESH) return CG_MESH; const z = 3, c = document.createElement('canvas'); c.width = CG_W * 2 * z; c.height = CG_H * z; const g = c.getContext('2d'); g.scale(z, z);
+  for (const [w, col, o] of [[2.2, 'rgba(10,14,20,0.75)', 0.6], [1.1, '#aebbc6', 0]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let i = -CG_H; i < CG_W * 2 + CG_H; i += 15) { g.moveTo(i + o, o); g.lineTo(i + CG_H + o, CG_H + o); g.moveTo(i + CG_H + o, o); g.lineTo(i + o, CG_H + o); } g.stroke(); }
+  return CG_MESH = c;
+}
+function drawCage(p, front) {
+  const C = p.cage; if (!C) return; const drop = C.t < 11 ? -Math.pow(1 - C.t / 11, 2) * 260 : 0, al = C.end ? Math.max(0, 1 - C.end / 12) : 1; if (al <= 0) return;
+  const sx = C.hit > 0 ? Math.sin(C.t * 2.4) * C.hit * 0.22 : 0; ctx.save(); ctx.translate(C.x + sx, GROUND + 3 + drop); ctx.globalAlpha = al;
+  const post = (x, w) => { const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#2b333c'); g.addColorStop(0.4, '#dfe8ef'); g.addColorStop(1, '#3c4650'); ctx.fillStyle = g; ctx.fillRect(x - w / 2, -CG_H - 4, w, CG_H + 4); ctx.fillStyle = C.max ? '#ff3b2a' : '#c9252b'; ctx.fillRect(x - w / 2 - 1, -CG_H - 9, w + 2, 6); };
+  if (!front) {
+    ctx.globalAlpha = al * 0.62; ctx.drawImage(cageMesh(), -CG_W, -CG_H, CG_W * 2, CG_H); ctx.globalAlpha = al;
+    for (const x of [-CG_W / 2.6, CG_W / 2.6]) post(x, 4);
+    ctx.fillStyle = '#8d99a4'; ctx.fillRect(-CG_W, -CG_H - 3, CG_W * 2, 4); ctx.fillStyle = '#4a545e'; ctx.fillRect(-CG_W, -CG_H + 1, CG_W * 2, 1.5);
+    if (C.max && !C.end) {   // 전기: 철망을 타고 흐르는 번개
+      ctx.globalCompositeOperation = 'lighter'; const n = C.zap > 0 ? 7 : 3;
+      for (let b = 0; b < n; b++) { const sd = b * 53 + (C.t >> 1) * 31, y0 = -((sd * 17) % CG_H); ctx.strokeStyle = b % 2 ? 'rgba(130,210,255,0.9)' : 'rgba(255,90,70,0.85)'; ctx.lineWidth = C.zap > 0 ? 2.2 : 1.3; ctx.beginPath(); let x = -CG_W + (sd * 7) % CG_W; ctx.moveTo(x, y0); for (let q = 0; q < 7; q++) { x += 12 + (sd + q * 13) % 9; ctx.lineTo(Math.min(CG_W, x), Math.max(-CG_H, Math.min(0, y0 + ((sd * (q + 3)) % 27) - 13))); } ctx.stroke(); }
+    }
+  } else {
+    for (const x of [-CG_W, CG_W]) { const b = C.side === Math.sign(x) && C.hit > 0 ? Math.sign(x) * C.hit * 0.45 : 0; post(x + b, 7); }
+    ctx.globalAlpha = al * 0.13; ctx.drawImage(cageMesh(), -CG_W, -CG_H, CG_W * 2, CG_H);
+  }
+  ctx.restore();
+}
 // 굴비 효과 (그림만). 굴비 조각은 동전 조각과 같은 통(COINP)을 씀
 function fishPut(x, y, vx, vy, sc, life) { coinPut(x, y, vx, vy, sc, life); const c = COINP[COINP.length - 1]; c.im = 'fish_' + (1 + coinN % 2); c.rot = coinN * 1.3; c.vr = vx < 0 ? -0.25 : 0.25; }
 function fishBurst(x, y, n, pw) { for (let i = 0; i < n; i++) { const a = Math.PI * (0.06 + 0.88 * ((i * 0.618) % 1)), v = pw * (0.6 + (i * 37 % 11) * 0.06); fishPut(x, y, Math.cos(a) * v, Math.sin(a) * v, 0.7 + (i * 7 % 5) * 0.14, 46 + i % 20); } }
@@ -1474,10 +1520,13 @@ function enterFrame0(p) {
   if (fr.glint) fxs.push({ k: 'flashfx', from: 1, n: 2, per: 5, t: 0, owner: p, dx: 6, y: GROUND - 96, center: true });
   if (fr.wave) fxs.push({ k: 'sirenfx', n: 5, t: 0, per: 8, owner: p, dx: 40, y: GROUND - 84 });
   if (fr.quake && fxOn) shake = Math.max(shake, 14), redFlash = 30;
-  if (fr.slamBig && fxOn) { shake = Math.max(shake, 24); impact(p.x + p.facing * fr.carry[0], GROUND - 20, 10, 24, 'hitSP'); }
+  if (fr.slamBig && fxOn) { shake = Math.max(shake, 24); impact(typeof fr.carry[0] === 'object' ? opp.x : p.x + p.facing * fr.carry[0], GROUND - 20, 10, 24, 'hitSP'); }
   if (fr.taunt) { opp.gauge = Math.max(0, (opp.gauge || 0) - 30); p.tauntT = 100; sfx('tick'); }
   if (fr.thud) { sfx('thud'); if (fxOn) shake = Math.max(shake, 5); }
-  if (fr.carry && opp.move === 'carried') opp.carry = { dx: fr.carry[0], dy: fr.carry[1], s: fr.carry[2], by: p };
+  if (fr.cg) cageFx(p, opp, fr.cg);
+  if (fr.go != null && p.cage) p.goX = p.cage.x + p.facing * fr.go; else p.goX = null;
+  if (fr.carry && opp.move === 'carried') { const c0 = fr.carry[0], ax = typeof c0 === 'object' ? (p.cage ? p.cage.x : p.x) + p.facing * c0.c : null;
+    opp.carry = { dx: ax != null ? (ax - p.x) * p.facing : c0, dy: fr.carry[1], s: fr.carry[2], by: p }; if (ax != null) opp.carry.ax = ax; }
   if (fr.throwEnd && opp.move === 'carried') {
     opp.carry = null; opp.x = p.x + p.facing * (fr.tx != null ? fr.tx : -70); clampX(opp);
     damage(p, opp, fr.throwEnd); if (opp.move !== 'ko') setMove(opp, 'knock');
@@ -1489,7 +1538,7 @@ function enterFrame0(p) {
     const lying = carried && opp.carry.dy === 0 && opp.carry.s === LIE;
     const gd = fr.grab === 'dutch' ? (p.dutchD || 5) : fr.grab;   // 더치페이지: 받은 데미지 반 + 3
     damage(p, opp, gd);
-    impact(carried ? opp.x : opp.x - p.facing * 18, GROUND - (lying ? 20 : carried ? 60 - opp.carry.dy : 92), 10, gd >= 10 ? 7 : 3, gd >= 7 ? 'hitL' : 'hitS');
+    impact(carried ? opp.x : opp.x - p.facing * 18, GROUND - (lying ? 20 : carried ? 60 - opp.carry.dy : 92), fr.gs || 10, gd >= 10 ? 7 : 3, gd >= 7 ? 'hitL' : 'hitS');
     sfx(gd >= 7 ? 'hitL' : 'hitS');
     if (fr.release) {
       if (carried) opp.carry = null;
@@ -1990,7 +2039,7 @@ const SUP_MEASURED = {
   kimjunhwan: { jeogeum: 8.12, dureum: 12.28, hanpun: 12.48, dureumMax: 13.21 },
   jinwoo: { rank: 14.37, gunggak: 8.74, allkill: 19.71, gunggakMax: 12.62 },
   taeyoung: { chukga: 10.78, honey: 19.22, cake: 20.09, honeyMax: 26.43 },
-  jonghee: { sahyeong: 23.45, dive: 10.71, chakhan: 14.76, diveMax: 14.88 },
+  jonghee: { sahyeong: 23.45, dive: 9.157, chakhan: 14.76, diveMax: 15.82 },
   jaewon: { tuyak: 18.0, teukgang: 13.24, deokbun: 12.48, teukgangMax: 19.24, tuyakMax: 22.8, deokbunMax: 19.38 },   // tuyakMax·deokbunMax: 2026-12-21 실측
   seongho: { moneyrain: 18.0, lifebuy: 18.64, chairman: 19.18, lifebuyMax: 22.18, moneyrainMax: 22.8, chairmanMax: 35.22 },   // moneyrainMax·chairmanMax: 2026-12-21 실측 (chairman 은 MAX에서 보통 초필로 바뀜, 값은 그대로)   // ~Max: 원래 초필 값 × (MAX판/원래 실측 비율), 2026-12-20
 };
@@ -2590,7 +2639,7 @@ const NAMES_JW = Object.assign({}, BASIC_NAMES, { rk1: '3연속 풀콤보', rk2:
 const NAMES_TY = Object.assign({}, BASIC_NAMES, { rk1: '하객 3단 돌파', rk2: '하객 3단 돌파 2단', rk3: '하객 3단 돌파 3단', throwA: '부케 받아 넘기기', slide: '턱시도 슬라이딩', sp1: '부케 토스', sp2: '신랑 입장', sp3: '매, 맹세합니다', sp4: '이, 이마 보지 마!', sp5: '반지 교환',
   nhp: '수줍은 따귀', nhk: '구두 밟기', chukga: '축가 메들리', honey: '신혼여행 패키지', cake: 'MAX 웨딩 케이크!!' });
 const NAMES_JH = Object.assign({}, BASIC_NAMES, { rk1: '3단 연행', rk2: '3단 연행 2단', rk3: '3단 연행 3단', throwA: '공손한 업어치기', slap: '수갑 내려치기', sp1: '꺾기', sp1x: '꺾기 (사이코)', sp2: '다리 사냥', sp2b: '다리 사냥', sp3: '철창 박기', sp4: '너 지금 나 피격 했냐?', sp4b: '…너 지금 나 피격 했냐?', sp5: '머리 들이받기',
-  trans: '두 얼굴', nhp: '손바닥 치기', nhk: '로우킥', sahyeong: '사형 집행', dive: '철창 다이브', chakhan: 'MAX 착한 줄 알았지?!!', chakhan2: 'MAX 착한 줄 알았지?!!' });
+  trans: '두 얼굴', nhp: '손바닥 치기', nhk: '로우킥', sahyeong: '사형 집행', dive: '철창 다이브', dive2: '철창 다이브', diveMax2: 'MAX 철창 다이브!!', chakhan: 'MAX 착한 줄 알았지?!!', chakhan2: 'MAX 착한 줄 알았지?!!' });
 const NAMES_JN = Object.assign({}, BASIC_NAMES, { throwA: '어깨동무 넘기기', sp1: '펜 주사 발사', slap: '긴 팔 꿀밤', sp2: '3연발 주사', gaslight: '가스라이팅 걸기', sp3: '사람 관리', sp4: '혈당 스파이크', sp5: '긴 팔 견제', candy: '나 눈 앞이 잘 안 보여..',
   nhp: '서류철 싸대기', nhk: '구두 차기', tuyak: '정기 투약', teukgang: '섭외지 뺏기', deokbun: '한평원 노예들 총 출동!!' });   // 2026-12-21 사용자: 이름 바꿈
 const NAMES_SH = Object.assign({}, BASIC_NAMES, { throwA: '명품 가디건 넘기기', slide: '명품 로퍼 쓸기', card: '블랙카드', gold: '금괴', sp2: '명품 쇼핑백', sp3: '아빠 찬스', sp4: '롱다리 킥', sp5: '큰 머리 박치기',
@@ -2689,7 +2738,7 @@ const CHARS = {
       '꺾기 (잡기, 사이코면 두 번): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>철창 박기 (잡기, 화면 끝으로 던짐): 가까이서 ' + K('↓ ↘ → ↓ ↘ →') + '+발<br>' +
       '다리 사냥 (낮게 미끄러져 잡기, 점프로 피함): ' + K('← ↙ ↓ ↘ →') + '+발<br>머리 들이받기 (대공): ' + K('→ ↓ ↘') + '+손<br>3단 연행 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3' +
       '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' +
-      '<h3>초필살기 (스톡 1개)</h3>사형 집행 (잡기 초필, 가까이서): ' + K('← ↙ ↓ ↘ → ← ↙ ↓ ↘ →') + '+손<br>MAX 착한 줄 알았지?: MAX 중 같은 커맨드<br>철창 다이브 (중단): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발' },
+      '<h3>초필살기 (스톡 1개)</h3>사형 집행 (잡기 초필, 가까이서): ' + K('← ↙ ↓ ↘ → ← ↙ ↓ ↘ →') + '+손<br>MAX 착한 줄 알았지?: MAX 중 같은 커맨드<br>철창 다이브 (중단, 맞으면 철창에 가둠): ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발<br>MAX 철창 다이브: MAX 중 같은 커맨드 (전기 철창)' },
   jaewon: { comic: true, m2: { candy: 6, maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sp5: 6, sup2: 8, supA: 6 }, name: '정재원', nick: '가스라이팅의 대가', base: ROOT + '도트/jaewon/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp5: 6, candy: 6, sup2: 8 }); delete c.supB; return c; })(),
     fx: { pen: 2, pspark: 2, candy: 2, swirl: 2, worker: 4, whisper: 2, gold: 2 }, moves: MOVES_JN, decide: decideJN, names: NAMES_JN, sugar: true, boss: true,
     // 2P: 하늘색 셔츠 -> 분홍 셔츠 (디자인 시트 2P 색). 회색 재킷은 그대로
@@ -2978,6 +3027,31 @@ CHARS.kimjunhwan.moves.dureumMax = { sup: true, maxsup: true, f: [F('sup2_1', 6,
   ...['sup2_3', 'sup2_6', 'sup2m2_6', 'sup2x_7', 'sup2_4', 'sup2_6', 'sup2m2_6', 'sup2x2_4', 'sup2_6', 'sup2m2_6'].map((k, i) => F(k, 5, { dx: i < 3 ? 12 : i < 5 ? 5 : 2, hit: H(2, i === 9 ? { st: 60, push: 1 } : {}), gul: 'dashMax', swirl: 1 })),
   F('sup2x_3', 12, { whip: 'spin' }), F('sup2_2', 10, { whip: 'spin2', glint: true }), F('sup2m2_7', 4, { whip: 'swing' }),
   F('sup2_5', 7, { whip: 'down', hit: H(6, { r: 150, st: 50, push: 0 }), quake: 1, gul: 'slam' }), F('sup2_5', 12, { whip: 'down', hit: H(10, { r: 160, kd: true }), quake: 1, gul: 'boom' }), F('sup2m2_8', 12), F('sup2_8', 26, { say: '…두 두름은 진짜 아까워.' })] }; }
+// 윤종희 철창 다이브 (2026-12-23 사용자: 금방 끝나고 재미없음). 첫 타가 맞으면 철창이 떨어져 둘을 가둠 -> 난타 -> 벽에 튕김 -> 기어올라 내리찍기
+// 자리는 철창 가운데 기준: carry [{c: 앞으로 거리}, 높이, 그림] = 상대 자리, go = 자기가 옮겨 갈 자리
+{ const M = CHARS.jonghee.moves, G = { inv: true }, at = (c, y, k) => [{ c }, y, k], FR = 78, BK = -78;
+const HEAD = (to, d, o) => [F('sup2_1', 4, Object.assign({ inv: true, glint: true }, o)), F('sup2m2_2', 2, { inv: true }), F('sup2_2', 3, { inv: true, dx: -2.6, air: 40 }), F('sup2_3', 3, { inv: true, air: 70 }), F('sup2_4', 4, { air: 80 }), F('sup2m2_5', 2, { air: 70 }),
+  F('sup2_5', 5, { dx: 16, air: 60, hit: { r: 72, d, st: 30, oh: true, gb: true, strike: true, grabTo: to } }), F('sup2_6', 5, { dx: 16, air: 30, hit: { r: 72, d, st: 30, oh: true, gb: true, strike: true, grabTo: to } }),
+  F('sup2_7', 10, { air: 0, hit: { r: 78, d: d * 1.6, st: 40, oh: true, gb: true, strike: true, grabTo: to }, quake: 1, thud: true }), F('sup2m2_8', 8), F('sup2x_1', 8), F('sup2_8', 27)];
+const PUNCH = [['nearP_2', 1], ['hpunch_4', 3], ['nearK_2', 2], ['maxsupx2_2', 1], ['maxsupx2_5', 3], ['nearP_2', 2], ['hpunch_4', 1], ['hkick_4', 3]];
+const BEAT = (n, t, g) => PUNCH.slice(0, n).map(([k, r], i) => F(k, t, { inv: true, go: -20, carry: at(24 + i % 2 * 4, 0, 'hitreact_' + r), grab: g, gs: 4, cg: 'spark' }));
+const CLIMB = (h, say) => [F('sup2x2_7', 6, { inv: true, go: -62, carry: at(22, 0, LIE) }), F('sup2x2_2', 5, { inv: true, air: 30, go: -70, carry: at(22, 0, LIE), cg: 'rattleB' }), F('sup2x2_1', 5, { inv: true, air: h * 0.6, carry: at(22, 0, LIE), cg: 'rattleB' }),
+  F('sup2_4', say ? 16 : 9, Object.assign({ inv: true, air: h, carry: at(22, 0, LIE), glint: true }, say ? { say } : {}))];
+M.dive = { sup: true, trail: true, f: HEAD('dive2', 6, { say: '철창으로 모실게요~' }) };
+M.dive2 = { sup: true, grab: true, trail: true, f: [F('sup2_6', 3, { inv: true, air: 16, carry: [36, 0, 'hitreact_3'], cg: 'drop' }), F('sup2m2_8', 9, { inv: true, go: -20, carry: at(24, 0, 'guardhit_3') }), F('sup2_8', 8, { inv: true, carry: at(24, 0, 'guardhit_3'), cg: 'land' }),
+  ...BEAT(5, 5, 1.2),
+  F('supAx2_5', 7, { inv: true, carry: at(FR, -34, 'ko_2'), grab: 2 }), F('supAx2_6', 6, { inv: true, carry: at(FR, -28, 'hitreact_3'), grab: 2, cg: 'wallF' }), F('maxsupx2_6', 8, { inv: true, carry: at(26, -8, 'hitreact_3') }),
+  F('supA_6', 8, { inv: true, carry: at(22, 0, LIE), grab: 2, quake: 1 }), ...CLIMB(96),
+  F('sup2_5', 4, { inv: true, air: 84, go: 0 }), F('sup2_6', 4, { inv: true, air: 34, go: 8 }), F('sup2_7', 12, { air: 0, carry: at(22, 0, LIE), grab: 6, release: 'down', quake: 1, slamBig: true, cg: 'break' }), F('sup2m2_8', 7), F('sup2_8', 5)] };
+M.diveMax = { sup: true, maxsup: true, trail: true, f: HEAD('diveMax2', 6, { fog: [420, 'dark'] }) };
+M.diveMax2 = { sup: true, maxsup: true, grab: true, trail: true, f: [F('sup2_6', 3, { inv: true, air: 16, carry: [36, 0, 'hitreact_3'], cg: 'dropMax' }), F('sup2m2_8', 9, { inv: true, go: -20, carry: at(24, 0, 'guardhit_3') }), F('maxsupx2_1', 14, { inv: true, carry: at(24, 0, 'guardhit_3'), cg: 'land', fx: ['eyes', 2, 7, 6, -100, true] }),
+  ...BEAT(8, 4, 1),
+  F('supAx2_5', 6, { inv: true, carry: at(FR, -34, 'ko_2'), grab: 1 }), F('supAx2_6', 5, { inv: true, carry: at(FR, -30, 'hitreact_3'), grab: 2, cg: 'wallF' }),
+  F('maxsupx2_6', 9, { inv: true, carry: at(BK, -72, 'ko_2') }), F('maxsupx2_3', 5, { inv: true, carry: at(BK, -44, 'hitreact_3'), grab: 2, cg: 'wallB' }),
+  F('maxsupx2_8', 9, { inv: true, carry: at(FR, -72, 'ko_2') }), F('maxsupx2_4', 5, { inv: true, carry: at(FR, -44, 'hitreact_3'), grab: 2, cg: 'wallF' }),
+  F('maxsupm2_5', 12, { inv: true, carry: at(-14, -84, 'ko_2') }), F('supA_6', 9, { inv: true, carry: at(22, 0, LIE), grab: 3, quake: 1, cg: 'floor' }),
+  ...CLIMB(96), F('sup2_5', 4, { inv: true, air: 84, go: 0 }), F('sup2_6', 4, { inv: true, air: 34, go: 8 }), F('sup2_7', 10, { inv: true, air: 0, carry: at(22, 0, LIE), grab: 4, quake: 1, cg: 'floor' }),
+  ...CLIMB(118, '…한 번 더 갈까요?'), F('sup2_5', 5, { inv: true, air: 100, go: 0 }), F('sup2_6', 4, { inv: true, air: 40, go: 8 }), F('sup2_7', 14, { air: 0, carry: at(22, 0, LIE), grab: 9, release: 'down', quake: 1, slamBig: true, cg: 'breakMax' }), F('sup2m2_8', 7), F('sup2_8', 6)] }; }
 delete CHARS.kimjunhwan.moves.hanpun2;   // 예전 주머니 털기
 applySupDm();   // 초필 데미지 배율 (KOF98 기준)
 // 기술표: 접어 두고 눌러서 펼침 (2026-12-20 사용자: 스크롤이 너무 길어). 펼친 상태는 기술표가 바뀌어도 유지
@@ -3722,13 +3796,15 @@ function update() {
     if (q.move !== 'carried' || !q.carry) { q.cs = null; continue; }
     const c = q.carry; if (!q.cs || q.cs.by !== c.by) { q.cs = { dx: c.dx, dy: c.dy, by: c.by }; continue; }
     if (cur(c.by) && cur(c.by).fallSync) { q.cs.dx += (c.dx - q.cs.dx) * 0.4; q.cs.dy = -vPos(c.by); continue; }   // 공중 잡기: 붙잡은 사람과 같이 떨어짐
-    const k = c.dy > q.cs.dy ? 0.6 : 0.4; q.cs.dx += (c.dx - q.cs.dx) * k; q.cs.dy += (c.dy - q.cs.dy) * k;
+    const k = c.dy > q.cs.dy ? 0.6 : 0.4;
+    if (c.ax != null) { const wx = q.cs.wx != null ? q.cs.wx : c.by.x + c.by.facing * q.cs.dx; q.cs.wx = wx + (c.ax - wx) * k; q.cs.dx = (q.cs.wx - c.by.x) * c.by.facing; c.dx = (c.ax - c.by.x) * c.by.facing; }   // 철창 안: 붙잡은 사람이 움직여도 상대는 제자리
+    else q.cs.dx += (c.dx - q.cs.dx) * k; q.cs.dy += (c.dy - q.cs.dy) * k;
   }
   for (const q of [p1, p2]) if (q.loseT > 0) q.loseT--;
   for (const q of [p1, p2]) if (q.sayB && q.sayB.n > 0) q.sayB.n--;
   for (const q of [p1, p2]) if (q.tauntT > 0) { q.tauntT--; if (q.move !== 'taunt' && q.tauntT > 40) q.tauntT = 40; }   // 도발 중 맞으면 말풍선이 빨리 사라짐
   for (const f of fxs) f.t++;
-  coinStep();
+  coinStep(); cageStep(p1); cageStep(p2);
   fxs = fxs.filter(f => f.t < f.n * f.per);
   if (redFlash > 0) redFlash--;
   // 잔상: 빠른 기술에서 3틱마다 지난 모습 저장
@@ -4496,9 +4572,11 @@ function drawSelect() {
     ctx.translate(Math.round(tr.x), GROUND); ctx.scale(tr.facing < 0 ? -ds : ds, ds);
     ctx.drawImage(im, -anchorX(im), -(im.height - 4) + (tr.y || 0)); ctx.restore();
   }
+  drawCage(p1, false); drawCage(p2, false);
   // 붙잡힌(눕혀진) 쪽을 먼저 그려서 잡은 쪽이 위에 오게
   const order = p1.move === 'carried' ? [p1, p2] : p2.move === 'carried' ? [p2, p1] : superOwner && superFlash > 0 ? [superOwner === p1 ? p2 : p1, superOwner] : [p2, p1];
   for (const p of order) { if (p.maxT > 0 && p.move !== 'carried') drawMaxAura(p); drawFighter(p); }
+  drawCage(p1, true); drawCage(p2, true);
   // 기절: 머리 위에서 별이 빙글빙글
   for (const p of [p1, p2]) if (p.move === 'dizzy') {
     const im = p.set.idle_1, top = GROUND - (im ? im.height - 10 : 150);
