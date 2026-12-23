@@ -292,6 +292,7 @@ const KNOCK_TAIL = (fall8) => [F('falldown_4', 4, { dx: -0.6, air: 0, thud: true
   F('falldown_7', 6, { down: true, air: 0 }), F('falldown_8', fall8, { down: true, air: 0 }),
   F('getup_3', 4, { down: true }), F('getup_4', 4, { down: true }), F('getup_5', 4, { down: true }), F('getup_6', 4, { down: true }), F('getup_7', 3, { down: true }), F('getup_8', 3, { down: true })];
 // 공중에서 넘어뜨리는 공격에 맞음: 공중 회전(airhit) -> 바닥 (전체 74틱, 땅에서 맞을 때와 같음)
+const KNOCK_SLAM = () => [F('falldown_4', 7, { dx: -1, air: 0, thud: true }), F('falldown_5', 5, { dx: -3.2, air: 12 }), F('falldown_5', 4, { dx: -3.2, air: 16 }), F('falldown_6', 8, { dx: -2, air: 6 }), ...KNOCK_TAIL(8)];   // 메치기: 땅에 찍히고 튕김
 const KNOCK_AIR = () => [F('airhit_1', 6, { dx: -2, air: 40 }), F('airhit_2', 6, { dx: -2, air: 52 }), F('airhit_3', 6, { dx: -1.8, air: 44 }), F('airhit_4', 6, { dx: -1.4, air: 26 }),
   F('airhit_8', 4, { dx: -0.8, air: 10 }), ...KNOCK_TAIL(4)];
 // 맞기 경직 st틱을 비율대로 나눔 (합은 st 그대로)
@@ -469,12 +470,12 @@ const MOVES_HW = Object.assign(pickMoves(), {
   // 유격 메치기: 가까이서 ←↙↓↘→+손. 붙잡아 머리 위로 들어 앞으로 메침
   sp1: { grab: true, f: [F('sp1_1', 3, { carry: [36, 0, 'guardhit_3'] }), F('sp1_2', 6, { carry: [28, 0, 'guardhit_3'], grab: 2 }), F('sp1_3', 5, { carry: [20, -8, 'guardhit_3'] }),
         F('sp1_4', 5, { carry: [6, -46, 'ko_2'] }), F('sp1_5', 5, { carry: [-4, -62, 'ko_2'] }), F('sp1_6', 6, { carry: [0, -80, 'ko_2'] }),
-        F('sp1_7', 10, { throwEnd: 15, tx: 42, quake: 1, fx: SLAM(42) }), F('sp1_8', 14)] },
+        F('sp1_7', 10, { throwEnd: 15, tx: 42, slam: true, quake: 1, fx: SLAM(42) }), F('sp1_8', 14)] },
   // 포복 태클: ←↙↓↘→+발. 낮게 기어가다 몸을 날려 다리를 잡음 -> 잡히면 들어 메침 (못 막지만 점프로 피함)
   sp2: { f: [F('sp2_1', 4, { glint: true }), F('sp2_2', 5, { dx: 3 }), F('sp2_3', 5, { dx: 4 }),
         F('sp2_4', 10, { dx: 7, hit: { r: 62, d: 0, st: 0, grabTo: 'sp2b' } }), F('sp2_5', 8, { dx: 1 }), F('sp2_6', 6), F('sp2_8', 8)] },
   sp2b: { grab: true, f: [F('sp2_5', 8, { carry: [34, 0, 'hitreact_3'], grab: 4 }), F('sp2_6', 8, { carry: [14, -52, 'ko_2'] }),
-         F('sp2_7', 10, { throwEnd: 11, tx: 44, quake: 1, fx: SLAM(44) }), F('sp2_8', 14)] },
+         F('sp2_7', 10, { throwEnd: 11, tx: 44, slam: true, quake: 1, fx: SLAM(44) }), F('sp2_8', 14)] },
   // 얼차려: 가까이서 →↘↓↙← ×2+손 (↑가 들어간 커맨드는 점프가 나가서 뺌). 눕혀 놓고 등 위에서 엎드려뻗쳐로 누름 (가장 센 잡기)
   sp3: { grab: true, f: [F('sp3_1', 4, { carry: [32, 0, 'guardhit_3'] }), F('sp3_2', 8, { carry: [30, 0, 'hitreact_7'], grab: 3 }),
         F('sp3_3', 6, { dx: 3, carry: [12, 0, LIE] }),
@@ -950,7 +951,13 @@ MOVES.hair.lh = { W: { rec: 0.85 } };   // 약 장풍은 빨리 움직일 수 �
 MOVES.ladder.lh = { W: { air: 0.6, dx: 0.4, d: 0.75, inv: 2, rec: 0.75 }, S: { air: 1.15, dx: 2.5, d: 1.1 } };   // 약 = 제자리에서 낮게(무적 짧음), 강 = 앞으로 크게 뛰며 높이 (2026-12-20 사용자: 차이가 안 느껴짐 -> 앞으로 가는 거리 차이를 크게)
 MOVES.dash.lh = { W: { dx: 0.55, d: 0.85, rec: 0.8 }, S: { dx: 1.8, d: 1.1 } };   // 약 = 짧게(약 50px), 강 = 멀고 빠르게(약 160px) + 잔상 (2026-12-20 차이 키움)
 MOVES.slide.lh = { W: { dx: 0.55, d: 0.75, rec: 0.7 }, S: { dx: 1.4, d: 1.1 } };   // 소방 슬라이딩: ↘+약발 = 짧고 안전, ↘+강발 = 길게 + 잔상 (2026-12-20 약발판 새로)
-MOVES.siren.lh = { W: { r: 0.7, d: 0.85, rec: 0.8 }, S: { d: 1.1 } };           // 약 = 좁은 음파, 강 = 넓고 셈
+// 비상 사이렌 (2026-12-23 사용자: 약손·강손 구별되게). 약 = 가까이 파란 '삐뽀' 한 번, 빠르고 빨리 회복 / 강 = 빨강·파랑 음파 세 번, 점점 커지고 멀리 밀어냄
+MOVES.siren.lh = {
+  W: { f: [F('siren_1', 2), F('sirenm2_2', 2), F('siren_2', 2), F('siren_3', 3, { wave: { sc: 0.62, hue: 215, per: 4, dx: 26, lamp: 1 } }), F('siren_3', 7, { hit: { r: 84, d: 9.5, st: 22, push: 5 }, chain: ['dash', 'hit', 26] }), F('sirenm2_6', 6), F('siren_6', 7)] },
+  S: { f: [F('siren_1', 5, { glint: true }), F('sirenm2_2', 3), F('siren_2', 4), F('sirenm2_3', 2),
+    F('siren_3', 8, { wave: { sc: 0.8, hue: 0, per: 5, dx: 30, lamp: 2 }, hit: { r: 110, d: 4, st: 18, push: 1 } }), F('sirenm2_4', 3),
+    F('siren_4', 9, { wave: { sc: 1.15, hue: 215, per: 5, dx: 34 }, hit: { r: 150, d: 5, st: 20, push: 2 } }), F('sirenm2_4', 3),
+    F('siren_4', 12, { wave: { sc: 1.55, hue: 0, per: 6, dx: 34 }, hit: { r: 185, d: 7, st: 34, push: 11 }, quake: 1, chain: ['dash', 'hit', 26] }), F('sirenm2_5', 4), F('siren_5', 7), F('sirenm2_6', 4), F('siren_6', 6)] } };
 Object.assign(MOVES_HW.sp1, { lh: LH_D }); Object.assign(MOVES_HW.sp3, { lh: LH_D }); Object.assign(MOVES_HW.sp2b, { lh: LH_D });
 MOVES_HW.sp2.lh = { W: { dx: 0.7, rec: 0.85 }, S: { dx: 1.2 } };                // 포복 태클: 약 = 짧게, 강 = 멀리
 MOVES_HW.sp4.lh = { W: { inv: 1, d: 0.8, rec: 0.8 }, S: { d: 1.1, hop: 26, hopDx: 1.5 } };   // 경례!: 약 = 제자리·무적 짧고 빨리 회복, 강 = 뛰어오르며 앞으로 (2026-12-20)
@@ -1172,6 +1179,7 @@ function mk(x, facing, cid, side) {
 // dx 이동 배율 · air 높이 배율 · d 데미지 배율(잡기 포함) · r 공격 거리 배율 · inv 앞에서부터 무적 장 수 · rec 마지막 타 뒤 빈틈 배율 · win 반격 자세 시간 배율
 function lhFrames(m, strong) {
   const v = m.lh && (strong ? m.lh.S : m.lh.W); if (!v) return m.f;
+  if (v.f) return v.f;   // 약·강이 아예 다른 동작 (비상 사이렌)
   const key = strong ? '_S' : '_W'; if (m[key]) return m[key];
   let last = -1; m.f.forEach((f, i) => { if (f.hit || f.grab || f.throwEnd || f.spawn) last = i; });
   const hitA = m.f.findIndex(f => f.hit), hitB = Math.min(m.f.length - 1, last + 1);
@@ -1605,7 +1613,8 @@ function enterFrame0(p) {
   if (fr.fx) { const [k, n, per, dx, dy, center, from] = fr.fx; fxs.push({ k, n, per, t: 0, owner: p, dx, y: GROUND + dy, center, from: from || 1 }); }
   // 필살기 시작 반짝임 (KOF처럼 기술 시작을 알려 줌)
   if (fr.glint) fxs.push({ k: 'flashfx', from: 1, n: 2, per: 5, t: 0, owner: p, dx: 6, y: GROUND - 96, center: true });
-  if (fr.wave) fxs.push({ k: 'sirenfx', n: 5, t: 0, per: 8, owner: p, dx: 40, y: GROUND - 84 });
+  if (fr.wave) { const v = fr.wave === true ? {} : fr.wave; fxs.push({ k: 'sirenfx', n: 5, t: 0, per: v.per || 8, owner: p, dx: v.dx || 40, y: GROUND - 84, sc: v.sc, hue: v.hue });
+    if (v.lamp) fxs.push({ k: 'lamp', big: v.lamp > 1, n: 1, t: 0, per: v.lamp > 1 ? 52 : 16, owner: p }); }
   if (fr.quake && fxOn) shake = Math.max(shake, 14), redFlash = 30;
   if (fr.slamBig && fxOn) { shake = Math.max(shake, 24); impact(typeof fr.carry[0] === 'object' ? opp.x : p.x + p.facing * fr.carry[0], GROUND - 20, 10, 24, 'hitSP'); }
   if (fr.taunt) { opp.gauge = Math.max(0, (opp.gauge || 0) - 30); p.tauntT = 100; sfx('tick'); }
@@ -1618,7 +1627,7 @@ function enterFrame0(p) {
     opp.carry = { dx: ax != null ? (ax - p.x) * p.facing : c0, dy: fr.carry[1], s: fr.carry[2], by: p }; if (ax != null) opp.carry.ax = ax; }
   if (fr.throwEnd && opp.move === 'carried') {
     opp.carry = null; opp.x = p.x + p.facing * (fr.tx != null ? fr.tx : -70); clampX(opp);
-    damage(p, opp, fr.throwEnd); if (opp.move !== 'ko') setMove(opp, 'knock');
+    damage(p, opp, fr.throwEnd); if (opp.move !== 'ko') { if (fr.slam) setFrames(opp, 'knock', KNOCK_SLAM(), false, 'idle'); else setMove(opp, 'knock'); }
     impact(opp.x, GROUND - 20, 12, 8);
   }
   if (fr.grab && (opp.move === 'held' || opp.move === 'carried')) {
@@ -2741,7 +2750,7 @@ const CHARS = {
     pow: 0.93, /* 2026-12-23 승률 50% 맞추기, 전 0.65 */ walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
     help: '<h3>특수기·잡기</h3>정수리 찍기: ' + K('→') + '+' + K('A') + '<br>소방 슬라이딩: ' + K('↘') + '+' + K('S') + ' 짧게 · ' + K('↘') + '+' + K('F') + ' 길게<br>구조 들쳐메기: 가까이서 ' + K('→') + '+' + K('D') +
       '<br>박치기 잡기: 가까이서 ' + K('→') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (팔꿈치 올려치기·무릎 꽂기)<h3>필살기</h3>' + HELP_HEAD + '최후의 한 가닥 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느린 장풍, 강손 = 빠른 장풍)<br>' +
-      '사다리 박치기: ' + K('→ ↓ ↘') + '+손<br>출동 박치기: ' + K('→ ↘ ↓ ↙ ←') + '+발<br>비상 사이렌: ' + K('↓ ↓') + '+손<br><b>이어 넣기 (초필살기로도 이어짐):</b> 비상 사이렌이 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + '+발 → 출동 박치기 · 정수리 찍기가 맞으면 바로 최후의 한 가닥·출동 박치기·사다리 박치기' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' + '<h3>초필살기 (스톡 1개)</h3>머리털 폭풍: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · MAX 중이면 MAX 대탈모 폭풍<br>119 대출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발 · MAX 중이면 MAX 119 총출동' },
+      '사다리 박치기: ' + K('→ ↓ ↘') + '+손<br>출동 박치기: ' + K('→ ↘ ↓ ↙ ←') + '+발<br>비상 사이렌: ' + K('↓ ↓') + '+손 (약손 = 가까이 파란 삐뽀 한 번, 빠름 / 강손 = 빨강·파랑 음파 세 번, 멀리 밀어냄)<br><b>이어 넣기 (초필살기로도 이어짐):</b> 비상 사이렌이 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + '+발 → 출동 박치기 · 정수리 찍기가 맞으면 바로 최후의 한 가닥·출동 박치기·사다리 박치기' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' + '<h3>초필살기 (스톡 1개)</h3>머리털 폭풍: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · MAX 중이면 MAX 대탈모 폭풍<br>119 대출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발 · MAX 중이면 MAX 119 총출동' },
   hyunwoo: { comic: true, name: '박현우', nick: '못생긴 군바리', base: ROOT + '도트/hyunwoo/', counts: Object.assign({}, COUNTS_NEW, { stomp: 6, sup2A: 6, sup2B: 8, sup2C: 6 }), fx: { slam: 4, blizzard: 4, whistle: 4, shine: 4 },
     m2: { sp1: 8, sp2: 8, sp4: 8, sp5: 8, supA: 6, supB: 6, maxsup: 8, sup2A: 6, sup2C: 6 }, moves: MOVES_HW, decide: decideHW, names: NAMES_HW,
     // 2P: 녹색 얼룩무늬 -> 사막 얼룩무늬 (어두운 올리브·초록 계열만 밝은 모래색으로. 피부는 더 붉고 밝아서 그대로)
@@ -3145,15 +3154,15 @@ const TRIAL = (i, g, w) => [F('sp1_4', 5, { inv: true, carry: [20, -6, 'hitreact
 M.sahyeong = Object.assign({}, M.sahyeong, { trail: true, f: [...M.sahyeong.f.slice(0, M.sahyeong.f.findIndex(x => x.grab)),
   ...TRIAL(0, 2, '1심'), ...TRIAL(1, 2, '2심'), ...TRIAL(2, 2, '3심'),
   F('maxsupm2_5', 9, { inv: true, carry: [6, -84, 'ko_2'], glint: true }), F('supA_6', 8, Object.assign({ inv: true, grab: 4, quake: 1 }, L(44))),
-  F('sup2_8', 13, Object.assign({ inv: true, dx: -1, gv: 'up' }, L(56))), F('sup2_8', 4, Object.assign({ inv: true, gv: 'down' }, L(56))),
-  F('sup2_8', 14, Object.assign({ gv: 'hold', grab: 10, release: 'down', quake: 1, slamBig: true, ct: '집행' }, L(56))), F('sup2_8', 14)] });
+  F('maxsup_2', 13, Object.assign({ inv: true, dx: -1, gv: 'up' }, L(56))), F('maxsup_3', 4, Object.assign({ inv: true, gv: 'down' }, L(56))),
+  F('maxsup_3', 14, Object.assign({ gv: 'hold', grab: 10, release: 'down', quake: 1, slamBig: true, ct: '집행' }, L(56))), F('sup2_8', 14)] });
 M.chakhan = Object.assign({}, M.chakhan, { f: M.chakhan.f.map((x, i) => i ? x : Object.assign({}, x, { fog: [420, 'dark'], say: '…형 집행하겠습니다.' })) });
 const PUN = (k, t, r) => F(k, t, { inv: true, carry: [38, 0, 'hitreact_' + r], grab: 1, gs: 4 });
-const BONG = (up, hold, g, o) => [F('sup2_8', up, Object.assign({ inv: true, gv: 'up' }, L(56))), F('sup2_8', 4, Object.assign({ inv: true, gv: 'down' }, L(56))), F('sup2_8', hold, Object.assign({ inv: true, gv: 'hold', grab: g, quake: 1 }, L(56), o))];
+const BONG = (up, hold, g, o) => [F(up > 15 ? 'maxsup_7' : 'maxsup_2', up, Object.assign({ inv: true, gv: 'up' }, L(56))), F('maxsup_3', 4, Object.assign({ inv: true, gv: 'down' }, L(56))), F('maxsup_3', hold, Object.assign({ inv: true, gv: 'hold', grab: g, quake: 1 }, L(56), o))];
 M.chakhan2 = { sup: true, maxsup: true, grab: true, trail: true, f: [F('maxsup_2', 9, { inv: true, carry: [40, 0, 'guardhit_3'], ct: 'court' }), F('maxsupx2_1', 18, { inv: true, carry: [40, 0, 'guardhit_3'], fx: ['eyes', 2, 9, 6, -100, true] }),
   PUN('nearP_2', 4, 1), PUN('hpunch_4', 4, 3), ...TRIAL(0, 1.5, '1심 유죄'), PUN('nearK_2', 4, 2), PUN('maxsupx2_2', 4, 1), ...TRIAL(1, 1.5, '2심 유죄'), PUN('hpunch_4', 4, 3), PUN('hkick_4', 4, 2), ...TRIAL(2, 1.5, '3심 유죄'),
   F('maxsupm2_5', 12, { inv: true, carry: [6, -84, 'ko_2'], glint: true }), F('supA_6', 9, Object.assign({ inv: true, grab: 3, quake: 1, ct: 'dust' }, L(44))),
-  ...BONG(10, 6, 2, { dx: 0, ct: 'bang' }), ...BONG(7, 6, 2, { ct: 'bang' }), F('sup2_8', 4, Object.assign({ inv: true, glint: true, gv: 'up' }, L(56))), ...BONG(20, 18, 10, { inv: false, release: 'down', slamBig: true, ct: '사형 집행' }), F('sup2_8', 14)] }; }
+  ...BONG(10, 6, 2, { dx: 0, ct: 'bang' }), ...BONG(7, 6, 2, { ct: 'bang' }), F('maxsup_4', 4, Object.assign({ inv: true, glint: true, gv: 'up' }, L(56))), ...BONG(20, 18, 10, { inv: false, release: 'down', slamBig: true, ct: '사형 집행' }), F('sup2_8', 14)] }; }
 // MAX 컨셉 통일 (2026-12-23 사용자: 일반판과 컨셉이 다른 4개를 일반판 컨셉으로). 이름(키)은 그대로 두고 내용만 새로 만듦
 { const H = CHARS.hyunwoo.moves, J = CHARS.hyukjun.moves, B = CHARS.hanminhee.moves, T = CHARS.taeyoung.moves;
 // 박현우 MAX 전역의 날: D-3, D-2, D-1 좌우로 메치기 -> 헹가래 -> 뛰어올라 내리꽂기 '전역'
@@ -4071,7 +4080,37 @@ function moPose(p, s, fr) {
   return { dx: st.ox + st.kx + st.dc * w * 0.6, ln: st.ln, sy, sx: 1 / Math.sqrt(sy), prev: ga < 3 && st.gs && st.gs !== s ? st.gs : null, prevA: 0.34 * (1 - ga / 3) };
 }
 // 한 장면만 그림 속 높이가 튀는 사이 그림: 발 높이를 앞뒤에 맞춤 (그림만, 판정 그대로. 2026-12-23)
-CHARS.hyukjun.drawFoot = { sp3m2_6: 12 }; CHARS.jaewon.drawFoot = { maxsupm2_6: 24 };
+CHARS.hyukjun.drawFoot = { sp3m2_6: 12 }; CHARS.jaewon.drawFoot = { maxsupm2_6: 24 }; CHARS.hanminhee.drawFoot = { sp3m2_5: 74, sp3_5: 84, sp3m2_6: 62 };   // 한민희 떡상: 몸이 화면 위로 나갔다가 뚝 떨어지던 것
+// 경광등 (비상 사이렌): 머리 위에서 도는 빛. 약 = 작은 파란 불 한 번, 강 = 빨강·파랑 빛줄기가 돌며 바닥까지 비춤. 그림만
+function drawLamp(f) {
+  const T = f.n * f.per, u = f.t / T, a = Math.min(1, f.t / 3) * Math.min(1, (T - f.t) / 8), x = f.owner.x - f.owner.facing * 2, y = GROUND - 100, cols = ['255,50,40', '70,130,255'];
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y);
+  if (f.big) for (let k = 0; k < 2; k++) {   // 좌우로 도는 빛줄기 2개
+    const an = f.t * 0.2 + k * Math.PI, w = Math.cos(an), R = 150 * Math.abs(w) + 12, s = Math.sign(w) || 1, h = 16 + 30 * Math.abs(w);
+    const g = ctx.createLinearGradient(0, 0, s * R, 0); g.addColorStop(0, 'rgba(' + cols[k] + ',' + 0.6 * a + ')'); g.addColorStop(1, 'rgba(' + cols[k] + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(s * R, -h); ctx.lineTo(s * R, h); ctx.lineTo(0, 3); ctx.fill();
+  }
+  const c = f.big ? cols[(f.t >> 2) % 2] : cols[1], r = f.big ? 34 + 6 * Math.sin(f.t * 0.8) : 20, g = ctx.createRadialGradient(0, 0, 1, 0, 0, r);
+  g.addColorStop(0, 'rgba(255,255,255,' + 0.95 * a + ')'); g.addColorStop(0.25, 'rgba(' + c + ',' + 0.85 * a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  if (f.big) { ctx.strokeStyle = 'rgba(' + c + ',' + 0.7 * a + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 100, 30 + (f.t * 5) % 120, 5 + ((f.t * 5) % 120) * 0.09, 0, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+// 한 틱에 뚝 옮겨지던 것을 몇 틱에 나눠 이어 보이게 (2026-12-23 사용자: 딱딱함). 그리기 전용: 판정·온라인 계산에는 안 씀
+// x: 잡혔다 풀릴 때(던지기) · y: 발 높이가 갑자기 바뀔 때(뛰어오름·착지·들어 올림)
+const MG = [{}, {}], HELD = m => m === 'carried' || m === 'held';
+function moGlide(p, s, x, yOff, fr) {
+  const g = MG[p === p1 ? 0 : 1], y = yOff - footOf(p.set, s), n = frameN - g.f + (hitstop < g.hs ? g.hs - hitstop : 0), jump = m => m === 'jump' || m === 'land' || m === 'backstep';
+  if (g.p !== p || !(n >= 0 && n <= 20)) { Object.assign(g, { p, f: frameN, hs: hitstop, x, y, cx: 0, cy: 0, move: p.move, k: 0.68 }); return g; }
+  const dy = y - g.y, dx = x - g.x;
+  if (n > 0) { g.cy *= Math.pow(g.k, n); g.cx *= Math.pow(0.66, n); if (Math.abs(g.cy) < 0.5) g.cy = 0; if (Math.abs(g.cx) < 0.5) g.cx = 0; g.f = frameN; }
+  g.hs = hitstop;   // 타격 멈춤 중에도 시간이 흐르게 (멈춘 동안 상대가 날아가 닿음)
+  if (Math.abs(dy) > 7 && !(jump(p.move) && jump(g.move))) { g.cy = Math.max(-130, Math.min(130, g.cy - dy)); g.k = dy > 0 && (fr.quake || fr.thud || fr.hit || fr.grab || HELD(p.move)) ? 0.45 : 0.66; }   // 내리꽂기는 빠르게
+  if (HELD(p.move) !== HELD(g.move) && Math.abs(dx) > 8) g.cx = Math.max(-170, Math.min(170, g.cx - dx));
+  g.x = x; g.y = y; g.move = p.move; return g;
+}
+// 초필에서 한 그림으로 오래 버티던 장면: 비슷한 자세를 번갈아 보여 줌 (그림만. 타격 수·시간은 그대로)
+const HOLD_ALT = { jinwoo: { sup2_5: [['sup2_5', 'sup2m2_5', 'sup2_5', 'sup2_6'], 6] }, pyo: { maxstorm_6: [['maxstorm_6', 'maxstorm_4'], 11] } };
 function drawFighter(p, o) {
   if (cur(p) && cur(p).hide) return;   // 먹튀: 화면 밖으로 도망간 동안 안 보임
   let fr = cur(p), s = fr.s, x = p.x, yOff = 0, facing = p.facing;
@@ -4087,6 +4126,10 @@ function drawFighter(p, o) {
   if (p.move === 'jump' || p.move === 'land') {
     if (p.move === 'jump') s = jumpSprite(p);
     yOff = footOf(p.set, s) - 3 - (p.y || 0);
+  }
+  if (smooth) {
+    const al = HOLD_ALT[p.cid] && HOLD_ALT[p.cid][s]; if (al && fr.t > 12) { const s2 = al[0][Math.floor((p.tick || 0) / al[1]) % al[0].length]; if (p.set[s2]) s = s2; }
+    const g = moGlide(p, s, x, yOff, fr); x += g.cx; yOff += g.cy;
   }
   const im = p.set[s]; if (!im) return;
   const ax = anchorX(im), top = GROUND - (im.height - 4) + yOff;
@@ -4721,11 +4764,12 @@ function drawSelect() {
   }
   // 이펙트 (비상 사이렌 음파, 털 장풍 명중 폭발)
   for (const f of fxs) {
+    if (f.k === 'lamp') { drawLamp(f); continue; }
     const im = FX[f.k + '_' + ((f.from || 1) + Math.min(f.n - 1, Math.floor(f.t / f.per)))]; if (!im) continue;
     const x = f.owner ? f.owner.x + f.owner.facing * f.dx : f.x, facing = f.owner ? f.owner.facing : f.facing;
     // 크기·불투명도 줄이기: 회오리·폭발이 캐릭터를 덮지 않게 [크기, 불투명도]
     const st = FXSTYLE[f.k] || [1, 1];
-    ctx.save(); ctx.globalAlpha = st[1]; ctx.translate(Math.round(x), Math.round(f.y)); if (facing < 0) ctx.scale(-1, 1);
+    ctx.save(); ctx.globalAlpha = st[1]; if (f.hue) ctx.filter = 'hue-rotate(' + f.hue + 'deg) brightness(1.15)'; ctx.translate(Math.round(x), Math.round(f.y)); if (facing < 0) ctx.scale(-1, 1);
     ctx.scale(st[0] * (f.sc || 1), st[0] * (f.sc || 1));
     ctx.drawImage(im, f.center ? -im.width / 2 : 0, -im.height / 2); ctx.restore();
   }
