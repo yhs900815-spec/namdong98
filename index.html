@@ -2154,8 +2154,10 @@ function applySupDm() {
 // d = 기술표에 적힌 원래 수치. 실제로 깎이는 체력은 dealt()로 계산. 게이지는 원래 수치로 채움(게이지 속도는 그대로)
 // 연습 모드 (2026-12-20 사용자): 상대(2P) 체력 무한. 1 아래로 안 떨어지고, 맞지 않은 채 1.5초가 지나면 다시 가득 참
 const isPractice = () => !NET.on && gameMode === 'practice';
+// 맷집 (2026-12-23 밸런스): tough 0.85 = 기본기·필살기를 15% 덜 아프게 맞음. 초필에는 안 걸림 (누구에게나 20 / 38)
+const taken = (att, def) => gaugeSup(att) ? 1 : def.ch.tough || 1;
 function damage(att, def, d) {
-  def.hp = Math.max(0, def.hp - dealt(att, d));
+  def.hp = Math.max(0, def.hp - dealt(att, d) * taken(att, def));
   if (isPractice() && def === p2) { def.hp = Math.max(1, def.hp); def.lastHitF = frameN; }
   { const sp = gaugeSup(att); if (!sp) addGauge(att, d * 2.2 * GAUGE_RATE); addGauge(def, d * 1.2 * GAUGE_RATE * (sp ? 0.5 : 1)); }
   if (def.hp <= 0 && rState === 'fight') {
@@ -2278,7 +2280,7 @@ function resolve0(att, def, h, fromX) {
   const counter = att.combo === 1 && isAttacking(def);
   if (counter) { counterShow = { t: 50, side: att === p1 ? 0 : 1 }; ctrFlash = 4; sfx('counter'); }
   const d = h.d * (h.sc ? att.scale : 1) * scaleC * (counter ? 1.25 : 1) * (jug ? 0.8 : 1);
-  att.comboDmg += dealt(att, d);
+  att.comboDmg += dealt(att, d) * taken(att, def);
   if (att.combo >= 2) comboShow = { n: att.combo, dmg: att.comboDmg, t: 100, side: att === p1 ? 0 : 1 };
   const wasAir = def.air || def.y > 0;   // 공중에서 맞았나 (넘어뜨리는 공격이면 공중 회전 그림으로)
   def.y = 0; def.air = false; def.atk = null;
@@ -2736,7 +2738,7 @@ const K = s => s.split(' ').map(x => '<kbd>' + x + '</kbd>').join('');
 const HELP_HEAD = '<span style="color:#999">손 = <kbd>A</kbd> 또는 <kbd>D</kbd>, 발 = <kbd>S</kbd> 또는 <kbd>F</kbd></span><br>';
 const CHARS = {
   pyo: { comic: true, name: '박근표', nick: '대머리 소방관', base: ROOT + '도트/pyo/', counts: COUNTS, fx: FXCOUNTS, recolor: recolorPyo, moves: MOVES, decide: decidePyo, names: NAMES,
-    pow: 0.65, /* 2026-12-23 사용자 요청 조정, 전 0.71 */ walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
+    pow: 0.93, /* 2026-12-23 승률 50% 맞추기, 전 0.65 */ walk: [1.8, 1.4], stage: true, quote: '으음~~에', taunt: '으음~~에~', lose: '으음~~에… 머리카락이 또 빠졌네…', intro: '으음~~에… 불 끄러 왔습니다.',   // 전용 배경: 해 질 녘 동네 소방서 (2026-12-19 코덱스, 생성원본\pyo_stage.png)
     help: '<h3>특수기·잡기</h3>정수리 찍기: ' + K('→') + '+' + K('A') + '<br>소방 슬라이딩: ' + K('↘') + '+' + K('S') + ' 짧게 · ' + K('↘') + '+' + K('F') + ' 길게<br>구조 들쳐메기: 가까이서 ' + K('→') + '+' + K('D') +
       '<br>박치기 잡기: 가까이서 ' + K('→') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (팔꿈치 올려치기·무릎 꽂기)<h3>필살기</h3>' + HELP_HEAD + '최후의 한 가닥 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느린 장풍, 강손 = 빠른 장풍)<br>' +
       '사다리 박치기: ' + K('→ ↓ ↘') + '+손<br>출동 박치기: ' + K('→ ↘ ↓ ↙ ←') + '+발<br>비상 사이렌: ' + K('↓ ↓') + '+손<br><b>이어 넣기 (초필살기로도 이어짐):</b> 비상 사이렌이 맞으면 바로 ' + K('→ ↘ ↓ ↙ ←') + '+발 → 출동 박치기 · 정수리 찍기가 맞으면 바로 최후의 한 가닥·출동 박치기·사다리 박치기' + '<br><span style="color:#9cf">약손·약발 = 짧고 빨리 회복(안전), 강손·강발 = 멀리·세게·무적 길게(빗나가면 위험)</span>' + '<h3>초필살기 (스톡 1개)</h3>머리털 폭풍: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+손 · MAX 중이면 MAX 대탈모 폭풍<br>119 대출동: ' + K('→ ↓ ↙ ← ↙ ↓ ↘ →') + '+발 · MAX 중이면 MAX 119 총출동' },
@@ -2744,7 +2746,7 @@ const CHARS = {
     m2: { sp1: 8, sp2: 8, sp4: 8, sp5: 8, supA: 6, supB: 6, maxsup: 8, sup2A: 6, sup2C: 6 }, moves: MOVES_HW, decide: decideHW, names: NAMES_HW,
     // 2P: 녹색 얼룩무늬 -> 사막 얼룩무늬 (어두운 올리브·초록 계열만 밝은 모래색으로. 피부는 더 붉고 밝아서 그대로)
     recolor: recolorHue([{ h0: 28, h1: 175, smin: 0.15, vmax: 0.62, to: 33, sMul: 0.75, vMul: 1.75 }]),
-    pow: 0.75, walk: [1.8, 1.4], stage: true, quote: '내 얼굴 말고 내 마음씨를 봐. 외면보다 내면이 더 중요해.', intro: '충성! 얼굴은 매국노지만 난 애국자다!', taunt: '외면보다 내면이 더 중요해!', lose: '충성… 이건 얼굴로 진 거다. 실력은 내가 이겼다!',
+    pow: 0.93, tough: 0.92, /* 2026-12-23 승률 50% 맞추기, 전 0.75 */ walk: [1.8, 1.4], stage: true, quote: '내 얼굴 말고 내 마음씨를 봐. 외면보다 내면이 더 중요해.', intro: '충성! 얼굴은 매국노지만 난 애국자다!', taunt: '외면보다 내면이 더 중요해!', lose: '충성… 이건 얼굴로 진 거다. 실력은 내가 이겼다!',
     help: '<h3>잡기형 — 가까이 붙어서 잡기</h3>' + HELP_HEAD + '군장 들쳐메기: 가까이서 ' + K('→') + '+' + K('D') + '<br>군화 짓밟기 (하단, 앉아서 막아야 함): ' + K('↘') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (빠르고 필살기로 캔슬 가능)' + ' (어깨 들이받기·군화 무릎차기)<br>유격 메치기: 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>' +
       '얼차려 (가장 센 잡기): 가까이서 ' + K('↓ ↘ → ↓ ↘ →') + '+발<br>' +
       '포복 태클 (잡히면 메침, 점프로 피함): ' + K('← ↙ ↓ ↘ →') + '+발<br>경례! (대공): ' + K('→ ↓ ↘') + '+손<br>내면을 봐 (반격기): ' + K('→ ↘ ↓ ↙ ←') + '+발 · 받는 자세에서 맞으면 붙잡아 메침' +
@@ -2762,7 +2764,7 @@ const CHARS = {
   hanminhee: { comic: true, m2: { maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sup2: 8, supA: 6, supB: 6 }, name: '한민희', nick: '사기의 제왕', base: ROOT + '도트/hanminhee/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { slap: 6, sup2: 8 }); delete c.sp5; return c; })(), fx: { bill: 2, fan: 2, seal: 2, arrow: 2, fall: 2, heap: 2, flutter: 2, chart: 5 }, moves: MOVES_HMH, decide: decideHMH, names: NAMES_HMH,
     // 2P: 남색 정장 -> 회색 정장, 빨간 넥타이 -> 초록 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 200, h1: 262, smin: 0.12, to: 220, sMul: 0.12, vMul: 1.35 }, { h0: 346, h1: 360, smin: 0.55, vmax: 0.78, to: 140, sMul: 0.8, vMul: 0.75 }, { h0: 0, h1: 11, smin: 0.6, vmax: 0.8, to: 140, sMul: 0.8, vMul: 0.75 }]),
-    pow: 1.35, walk: [1.6, 1.25], stage: true, quote: '서로 간의 윈윈 거래였습니다~ 계약서 여기 사인만.', intro: '반갑습니다~ 서로 간의 윈윈 거래 한번 해 보시죠~', taunt: '서로 간의 윈윈 거래~', lose: '이번 거래는… 손절입니다~',
+    pow: 1.35, tough: 0.9, walk: [1.6, 1.25], stage: true, quote: '서로 간의 윈윈 거래였습니다~ 계약서 여기 사인만.', intro: '반갑습니다~ 서로 간의 윈윈 거래 한번 해 보시죠~', taunt: '서로 간의 윈윈 거래~', lose: '이번 거래는… 손절입니다~',
     help: '<h3>장풍·견제형 — 몸이 커서 맞기 쉽지만 장풍이 다양함</h3>' + HELP_HEAD + '가방 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>서류철 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (서류 가방 휘두르기·배 튕기기)<br>' +
       '현금 살포 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느리게, 강손 = 빠르게)<br>원금 보장: ' + K('→ ↘ ↓ ↙ ←') + '+손 · 가방으로 장풍을 받아 내면 다음 현금 살포가 1.6배 (주먹·발은 못 막음)<br>' +
       '계약 체결 (대공): ' + K('→ ↓ ↘') + '+손<br>윈윈 악수 (잡기, 내 파워 게이지만 크게 오름): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
@@ -2772,7 +2774,7 @@ const CHARS = {
     m2: { airsp: 6, maxsup: 8, sp1: 8, sp2: 8, sp3: 8, sp4: 8, sp5: 8, sup2: 8, supA: 6, supB: 6 }, name: '홍새별', nick: '남동 술꾼', base: ROOT + '도트/hongsaebyeol/', counts: Object.assign({}, COUNTS_NEW, { slap: 6, airsp: 6, sup2: 8 }), fx: { bottle: 4, splash: 2, stars: 2, swirl: 2, foam: 2, zzz: 2, lheart: 4 }, moves: MOVES_HSB, decide: decideHSB, names: NAMES_HSB,
     // 2P: 검은 모자 -> 흰 모자는 어려워서 그대로, 보라 티 -> 짙은 빨강 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 250, h1: 300, smin: 0.25, to: 355, sMul: 1.0, vMul: 0.85 }]),
-    pow: 1.65, walk: [1.7, 1.3], stage: true,   /* 2026-12-21: 1.25 -> 1.65 (점프 1.5배 뒤 CPU 승률 33% -> 정재원 뺀 상대 49% / 전체 46%, 840판. 초필은 pow 안 탐) */ quote: '저기요~ 합석 하실래요? 낄낄~', intro: '뭐야 시비거는 거야? 술 먹고 싸우면 내가 다 이겨!', taunt: '뉴페 불러봐~', lose: '해장이나 하러 가야겠군..',
+    pow: 1.68, tough: 0.76, /* 2026-12-23 승률 50% 맞추기, 전 1.65 */ walk: [1.7, 1.3], stage: true,   /* 2026-12-21: 1.25 -> 1.65 (점프 1.5배 뒤 CPU 승률 33% -> 정재원 뺀 상대 49% / 전체 46%, 840판. 초필은 pow 안 탐) */ quote: '저기요~ 합석 하실래요? 낄낄~', intro: '뭐야 시비거는 거야? 술 먹고 싸우면 내가 다 이겨!', taunt: '뉴페 불러봐~', lose: '해장이나 하러 가야겠군..',
     help: '<h3>도발·트릭형 — 아래 장풍과 도발로 흔들기</h3>' + HELP_HEAD + '어깨동무 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>취권 팔꿈치 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (술병 콩·슬리퍼 차기)<br>' +
       '원샷 굴리기 (아래 장풍: 앉아도 맞고 점프로 넘음, 앉아서 막아야 함): ' + K('← ↙ ↓ ↘ →') + '+손 (약손 = 느리게, 강손 = 빠르게)<br>뉴페 불러봐~ (도발, 끝까지 하면 상대 파워 게이지 줄어듦): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>' +
       '건배! (대공): ' + K('→ ↓ ↘') + '+손<br>비틀 스텝 (가운데 무적, 이때 주먹·발이 들어오면 받아침, 약발 = 뒤로 짧게 · 강발 = 뒤로 좀 더 길게): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>여자 찾기 (부딪히면 실망 따귀, 막을 수 있음): ' + K('← ↙ ↓ ↘ →') + '+발 (약발 = 짧게, 강발 = 멀리)<br>' +
@@ -2783,7 +2785,7 @@ const CHARS = {
   kimjunhwan: { comic: true, m2: { maxsup: 8, pend: 6, sp1: 8, sp2: 8, sp3: 8, sp4: 6, sp5: 8, sup2: 8, supA: 6 }, name: '김준환', nick: '석남동 자린고비', base: ROOT + '도트/kimjunhwan/', counts: (() => { const c = Object.assign({}, COUNTS_NEW, { sp4: 6, pend: 6, sup2: 8 }); delete c.supB; return c; })(), fx: { coin: 4, twinkle: 2, piggy: 2, boom: 2, fish: 2, fishrope: 2, receipt: 2 }, moves: MOVES_KJH, decide: decideKJH, names: NAMES_KJH,
     // 2P: 카키 점퍼 -> 남색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 28, h1: 70, smin: 0.2, smax: 0.56, vmin: 0.13, vmax: 0.66, to: 222, sMul: 1.25, vMul: 1.05 }, { h0: 20, h1: 28, smin: 0.3, smax: 0.6, vmin: 0.13, vmax: 0.32, to: 222, sMul: 1.2, vMul: 1.05 }], true),   // 점퍼·청바지(어둡고 채도 낮은 올리브)만. 얼굴은 밝고, 지갑은 채도 높아서 빠짐 (2026-12-20)
-    pow: 1.2, /* 2026-12-23 사용자 요청 조정, 전 0.97 */ walk: [1.7, 1.3], stage: true, quote: '더치페이지? …아니다, 오늘은 너가 쏜다!', intro: '더치페이지? 맞은 만큼 각자 내는 거다.', taunt: '더치페이지?', lose: '병원비는… 더치페이지?',
+    pow: 1.2, tough: 0.91, /* 2026-12-23 사용자 요청 조정, 전 0.97 */ walk: [1.7, 1.3], stage: true, quote: '더치페이지? …아니다, 오늘은 너가 쏜다!', intro: '더치페이지? 맞은 만큼 각자 내는 거다.', taunt: '더치페이지?', lose: '병원비는… 더치페이지?',
     help: '<h3>카운터·견제형 — 빠른 동전과 받아치기로 버티기</h3>' + HELP_HEAD + '지갑 지키기 던지기: 가까이서 ' + K('→') + '+' + K('D') + '<br>영수증 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (지갑 싸대기·정강이 차기)<br>' +
       '동전 굴리기 (아래 장풍: 앉아도 맞고 점프로 넘음, 빠르고 연달아 쏨): ' + K('← ↙ ↓ ↘ →') + '+손<br>더치페이지? (받아치기: 맞으면 반만 받고 돌려줌, 장풍은 못 받음): ' + K('→ ↘ ↓ ↙ ←') + '+손<br>' +
       '오늘은 너가 쏜다! (잡기, 상대 파워 스톡을 빼앗음): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>아까워! (대공): ' + K('→ ↓ ↘') + '+손<br>' +
@@ -2795,7 +2797,7 @@ const CHARS = {
     // 2P: 회색 후드 -> 빨간 후드 (채도 없는 중간 밝기 회색만. 검은 바지·모자·머리는 더 어두워서 그대로)
     recolor: recolorHue([{ h0: 0, h1: 360, smax: 0.2, smin: 0, vmin: 0.16, vmax: 0.46, to: 356, sSet: 0.7, vMul: 1.7, gray: true }], true),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 90 && R < 0.07) { push(...aiMash(R < 0.035 ? 'a' : 's')); A.wait = 10; return true; } if (dist > 120 && dist < 260 && R < 0.05) { push(...aiSeq([2, 5, 2], 'a')); return true; } return false; },
-    pow: 1.33, /* 2026-12-23 사용자 요청 조정, 전 1.02 */ walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
+    pow: 1.33, tough: 0.85, /* 2026-12-23 사용자 요청 조정, 전 1.02 */ walk: [1.9, 1.5], stage: true, quote: '이판은 내가 캐리함ㅋ 내가 말했지? 내 말대로 하라고.', intro: '이판은 내가 캐리함ㅋ', taunt: '그거 아니라니까?!', lose: '에효.. 팀운 레전드~',
     help: '<h3>연속기 타격형 — 견제하고 연타로 몰아치기</h3>' + HELP_HEAD + '헤드셋 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>마우스 내려찍기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (키보드 휘두르기·리신킥)<br>' +
       '마우스 던지기 (아래 장풍: 앉아도 맞고 점프로 넘음): ' + K('← ↙ ↓ ↘ →') + '+손<br>렉 걸림 (순간이동, 상대 뒤로): ' + K('→ ↘ ↓ ↙ ←') + '+발<br>핑 찍기 (상대 자리에 잠시 뒤 떨어짐): ' + K('↓ ↓') + '+발<br>3연속 풀콤보 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '게이밍 의자 회전 (대공): ' + K('→ ↓ ↘') + '+손<br>시어머니 잔소리 폭격: 손 버튼 빠르게 5번 (계속 누르면 길어짐)<br>키보드 난타: 발 버튼 빠르게 5번 (계속 누르면 길어짐)' +
@@ -2806,7 +2808,7 @@ const CHARS = {
     // 2P: 남색 턱시도 -> 와인색 (디자인 시트 2P 색)
     recolor: recolorHue([{ h0: 195, h1: 255, smin: 0.18, to: 348, sMul: 1.1, vMul: 1.05 }]),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (o.move === 'jump' && o.air && dist < 110 && R < 0.1) { push(...aiSeq([6, 2, 3], 'd'), { d: 3, b: 'd', n: 30 }); A.wait = 10; return true; } if (dist < 110 && R < 0.04) { push(...aiSeq(HCB, 'a')); return true; } return false; },
-    pow: 1.2, walk: [1.8, 1.4], stage: true, quote: '이, 이겼다… 와, 와이프한테 자랑해야지.', intro: '자, 잠깐… 와, 와이프한테 물어볼게.', taunt: '이, 이마 보지 마!', lose: '시, 신혼인데… 와이프한테 혼나겠다…',
+    pow: 1.4, tough: 0.94, /* 2026-12-23 승률 50% 맞추기, 전 1.2 */ walk: [1.8, 1.4], stage: true, quote: '이, 이겼다… 와, 와이프한테 자랑해야지.', intro: '자, 잠깐… 와, 와이프한테 물어볼게.', taunt: '이, 이마 보지 마!', lose: '시, 신혼인데… 와이프한테 혼나겠다…',
     help: '<h3>돌진 타격형 — 부케로 견제하고 돌진</h3>' + HELP_HEAD + '부케 받아 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>턱시도 슬라이딩 (하단, 앉아서 막아야 함): ' + K('↘') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (수줍은 따귀·구두 밟기)<br>' +
       '부케 토스 (위 장풍, 앉으면 피함): ' + K('← ↙ ↓ ↘ →') + '+손<br>신랑 입장 (돌진 무릎): ' + K('← ↙ ↓ ↘ →') + '+발<br>매, 맹세합니다 (대공, <b>손 버튼을 누르고 있으면</b> 모아서 최대 2배): ' + K('→ ↓ ↘') + '+손<br>하객 3단 돌파 (때리며 앞으로 3번 전진, 앞 단이 맞거나 막히면 이어짐, 3단은 중단·다운): ' + K('↓ ↙ ←') + '+손 × 3<br>' +
       '반지 교환 (잡기): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손' +
@@ -2817,7 +2819,7 @@ const CHARS = {
     // 2P: 청록 민소매 -> 빨강 (2026-12-20 사용자: 주황이 갈색처럼 보여서 다른 색으로)
     recolor: recolorHue([{ h0: 150, h1: 205, smin: 0.2, to: 0, sSet: 0.9, vMul: 1.9 }]),
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (dist < 95 && R < (p.psycho ? 0.16 : 0.07)) { push(...(R < 0.04 ? aiSeq(QCF2, 'f') : aiSeq(HCF, 'a'))); return true; } if (dist > 100 && dist < 200 && R < 0.05) { push(...aiSeq([4, 1, 2, 3, 6], 'f')); return true; } return false; },
-    pow: 0.72, walk: [2.0, 1.5], stage: true, quote: '괜찮아요? 일어날 수 있어요?', quoteP: '…너 지금 나 피격 했냐?', intro: '잘 부탁해요. 살살 할게요~', taunt: '괜찮아요?', lose: '…다음엔 진짜로 할게요.',
+    pow: 1.02, /* 2026-12-23 승률 50% 맞추기, 전 0.72 */ walk: [2.0, 1.5], stage: true, quote: '괜찮아요? 일어날 수 있어요?', quoteP: '…너 지금 나 피격 했냐?', intro: '잘 부탁해요. 살살 할게요~', taunt: '괜찮아요?', lose: '…다음엔 진짜로 할게요.',
     help: '<h3>잡기형 — 빠르게 붙어서 잡기. 두 얼굴</h3>' + HELP_HEAD + '<span style="color:#f9a">체력이 40% 아래로 떨어지거나 MAX를 쓰면 <b>사이코 얼굴</b>: 잡기 1.4배·나머지 1.1배 (착한 얼굴은 0.85배 대신 빠름)</span><br>' +
       '공손한 업어치기: 가까이서 ' + K('→') + '+' + K('D') + '<br>수갑 내려치기 (중단, 서서 막아야 함): ' + K('→') + '+' + K('A') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손바닥 치기·로우킥)<br>' +
       '꺾기 (잡기, 사이코면 두 번): 가까이서 ' + K('← ↙ ↓ ↘ →') + '+손<br>철창 박기 (잡기, 화면 끝으로 던짐): 가까이서 ' + K('↓ ↘ → ↓ ↘ →') + '+발<br>' +
@@ -2843,7 +2845,7 @@ const CHARS = {
     // CPU: 반원 기술 (멀면 금괴·블랙카드, 가까우면 롱다리 킥·큰 머리 박치기) · 가끔 ↓↘→↓↘→ 아빠 찬스
     aiExtra: (p, o, A, push, dist, L) => { const R = Math.random(); if (R < 0.04 && dist > 60) { push(...aiSeq([2, 3, 6, 2, 3, 6], dist > 140 ? 'd' : 'a')); return true; }
         if (R < 0.14) { const far = dist > 150; push(...aiSeq([4, 1, 2, 3, 6], far ? (R < 0.09 ? 'a' : 'd') : (dist < 120 ? 's' : 'f'))); return true; } return false; },
-    pow: 1.22, walk: [1.7, 1.4], stage: true, quote: '그거 얼마야? 병원비는 내가 살게.', intro: '그거 얼마야? 내가 살게.', taunt: '아빠한테 말해 볼게~', lose: '…아빠한테 말해 볼게…',
+    pow: 1.32, tough: 0.76, /* 2026-12-23 승률 50% 맞추기, 전 1.22 */ walk: [1.7, 1.4], stage: true, quote: '그거 얼마야? 병원비는 내가 살게.', intro: '그거 얼마야? 내가 살게.', taunt: '아빠한테 말해 볼게~', lose: '…아빠한테 말해 볼게…',
     help: '<h3>리치형 캐릭터 — 기다리면 다 해결되는 금수저</h3>' + HELP_HEAD +
       '명품 가디건 넘기기: 가까이서 ' + K('→') + '+' + K('D') + '<br>명품 로퍼 쓸기 (하단, 앉아서 막아야 함): ' + K('↘') + '+' + K('F') + '<br>가까이 강손·강발: 붙어서 방향 없이 ' + K('D') + '·' + K('F') + ' (손목시계 손등치기·로퍼 콕)<br>' +
       '금괴 (아래 장풍, 묵직): ' + K('← ↙ ↓ ↘ →') + '+' + K('A') + '<br>블랙카드 (위 장풍, 빠름): ' + K('← ↙ ↓ ↘ →') + '+' + K('D') + '<br>롱다리 킥 (하단): ' + K('← ↙ ↓ ↘ →') + '+' + K('S') + '<br>' +
