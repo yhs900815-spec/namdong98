@@ -426,7 +426,7 @@ const BILL = { k: 'bill', sc: 0.6, n: 2, per: 4, y: -82, v: [3.2, 6], d: 4.5, st
 const ARROW = { k: 'arrow', sc: 0.8, n: 2, per: 4, y: -70, v: [7, 7], d: 3.6, st: 26, r: 30 };
 // 홍새별 빈 소주병: 아래 장풍 (바닥을 굴러감, 앉아도 맞고 점프로 넘음, 서서는 못 막고 앉아서 막아야 함)
 // 김준환 동전: 아래 장풍, 빠르고 약함 (줍줍 뒤에는 2개) · 돼지 저금통(초필, 맞으면 터짐)
-const COIN = { k: 'coin', sc: 0.45, n: 4, per: 3, y: -8, v: [4.5, 6.5], d: 2.5, st: 12, low: true };
+const COIN = { k: 'coin', sc: 1, dy: -6, glow: '#fff3a0', /* 2026-12-23 사용자: 너무 작아 안 보임 0.45 -> 1 (그림만, 판정 높이·크기 그대로) */ n: 4, per: 3, y: -8, v: [4.5, 6.5], d: 2.5, st: 12, low: true };
 const PIGGY = { k: 'piggy', sc: 0.6, n: 2, per: 5, y: -70, v: [5, 5], d: 17, st: 40, kd: true, r: 34, boom: true };
 // 이진우: 마우스 (아래 장풍, 선을 끌며 미끄러짐) · 잔소리 말풍선 (얼굴 높이, 앉으면 피함)
 const MOUSE = { k: 'mouse', n: 4, per: 3, y: -8, v: [3, 6], d: 4, st: 14, low: true };
@@ -1858,6 +1858,25 @@ function match(seq, win) {
   return short.length < seq.length && matchBy(short, win, (d, s) => d === s);
 }
 
+// 대공(→↓↘)과 반원(←↙↓↘→) 구분 (2026-12-23 사용자: 자꾸 헷갈려 나감). 예전엔 대공을 먼저 보고 옛 → 도 세어서, 앞으로 걷다가 장풍을 넣으면 대공이 나갔음
+// 마지막 ↓ 동작이 ← 쪽에서 시작했으면 'b'(반원), → 쪽에서 시작했으면 'f'(대공)
+function motionFrom() {
+  let two = false, down = false;
+  for (let k = hist.length - 1; k >= 0; k--) {
+    if (frameN - (k + 1 < hist.length ? hist[k + 1].f : frameN) > HCW) break;
+    const d = hist[k].d;
+    if (d === 1) return 'b';
+    if (d === 2) two = down = true; else if (d === 3) down = true;
+    else if ((d === 4 || d === 7) && down) return 'b';
+    else if (d === 6 || d === 9) { if (two) return 'f'; down = false; }   // ↘→ 만 있는 건 반원의 끝부분일 수 있음
+  }
+  return null;
+}
+// 반원 +손. 버튼을 마지막 → 보다 한발 빨리(↘ 에서) 눌러도 ←↙ 를 막 거쳤으면 인정
+const halfRaw = () => match(HCF, HCW) || (hist[hist.length - 1].d === 3 && matchBy([4, 1, 3], 24, (d, s) => d === s));
+const isDP = () => match([6, 2, 3], 42) && !(motionFrom() === 'b' && halfRaw());
+const isHC = () => !(motionFrom() === 'f' && match([6, 2, 3], 42)) && halfRaw();
+
 // ---------- 판정 ----------
 const STOCK_MAX = 4;   // 2026-12-21 사용자: 3 -> 4
 // 파워 게이지: 100이 차면 스톡 1개 (최대 STOCK_MAX개). 초필·MAX 발동·가드 캔슬에 스톡 1개씩 씀
@@ -2216,10 +2235,10 @@ function decideHW(p, o) {
       if (grabbable(120)) return p.maxT > 0 ? 'hokhan' : 'jeonyeok';
       say('전역의 날: ' + why()); return null;
     }
-    if (match(HCF, HCW) && near) return 'sp1';   // 유격 메치기: 가까이서 반원 +손
+    if (isHC() && near) return 'sp1';   // 유격 메치기: 가까이서 반원 +손
     // 멀 때는 기본기가 그대로 나가고, 기술 이름 대신 안 나간 이유를 글로 띄움 (기술 이름 표시 뒤에 덮어씀)
     if (chainOn(p, 'sp3c') && ((o.move === 'knock' && o.fi >= 4) || o.move === 'getup') && match([6, 2, 4], 50)) return 'sp3c';   // 유격 메치기 뒤 이어 넣기
-    if (match([6, 2, 3], 42)) return 'sp4';
+    if (isDP()) return 'sp4';
   } else {
     // 초필 5분 대기조 출동!: ↓↙←↙↓↘→+발 (MAX 중이면 MAX판)
     if (match(QCF2, QC2W) && near) return 'sp3';   // 얼차려: 가까이서 ↓↘→↓↘→ +발
@@ -2240,9 +2259,9 @@ function decideHMH(p, o) {
     // 윈윈 악수 (커맨드 잡기, 반원 두 번): 다른 잡기와 같은 거리 100. 멀면 기본기 + 안내 글
     const grabbable = Math.abs(o.x - p.x) < 100 && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'meoktwi' : 'semina';   // 다단계 투자설명회 / MAX 먹튀
-    if (match([6, 2, 3], 42)) return 'sp3';   // 계약 체결 (대공): →↓↘+손 (2026-12-20 사용자: 다른 캐릭터처럼 손으로)
-    if (grabbable && match(HCF, HCW)) return 'sp4';   // 윈윈 악수: 가까이서 반원 +손
-    if (match(HCF, HCW)) return 'sp1';
+    if (isDP()) return 'sp3';   // 계약 체결 (대공): →↓↘+손 (2026-12-20 사용자: 다른 캐릭터처럼 손으로)
+    if (grabbable && isHC()) return 'sp4';   // 윈윈 악수: 가까이서 반원 +손
+    if (isHC()) return 'sp1';
     if (match(HCB, HCW)) return 'sp2';
     if (b === 'z' && d === 6) return 'slap';   // 서류철 내려치기 (중단)
   } else {
@@ -2257,9 +2276,9 @@ function decideKJH(p, o) {
   if (punch) {
     const grabbable = Math.abs(o.x - p.x) < 100 && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'hanpun' : 'jeogeum';   // 저금통 폭발 / MAX 한 푼도 못 줘
-    if (grabbable && match(HCF, HCW)) return 'sp3';   // 오늘은 너가 쏜다!: 가까이서 반원 +손
-    if (match([6, 2, 3], 42)) return 'sp5';   // 아까워! (대공)
-    if (match(HCF, HCW)) return 'sp1';   // 동전 굴리기
+    if (grabbable && isHC()) return 'sp3';   // 오늘은 너가 쏜다!: 가까이서 반원 +손
+    if (isDP()) return 'sp5';   // 아까워! (대공)
+    if (isHC()) return 'sp1';   // 동전 굴리기
     if (match(HCB, HCW)) return 'sp2';   // 더치페이지?
     if (match([2, 5, 2], 30)) return 'gulbi'; // 굴비 한 번 쳐다보기
   } else {
@@ -2277,8 +2296,8 @@ function decideJW(p, o) {
   const { b, punch, d } = k, near = nearOf(p, o, 72);
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'allkill' : 'rank';   // 랭크 게임 / MAX 올킬
-    if (match([6, 2, 3], 42)) return 'sp4';   // 게이밍 의자 회전 (대공)
-    if (match(HCF, HCW)) return 'sp1';   // 마우스 던지기
+    if (isDP()) return 'sp4';   // 게이밍 의자 회전 (대공)
+    if (isHC()) return 'sp1';   // 마우스 던지기
     if (rkNext(p) && match([2, 1, 4], 30)) return rkNext(p);   // 3단 돌진 2·3단
     if (match([2, 1, 4], 30)) return 'rk1';   // 3단 돌진: ↓↙←+손
     if (mashed(p, 'p')) return 'sp5';         // 잔소리 폭격 (손 연타)
@@ -2299,9 +2318,9 @@ function decideTY(p, o) {
   const grabbable = r => Math.abs(o.x - p.x) < r && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'cake' : 'chukga';   // 축가 메들리 / MAX 웨딩 케이크
-    if (grabbable(100) && match(HCF, HCW)) return 'sp5';   // 반지 교환: 가까이서 반원 +손
-    if (match([6, 2, 3], 42)) return 'sp3';   // 매, 맹세합니다 (누르고 있기)
-    if (match(HCF, HCW)) return 'sp1';   // 부케 토스
+    if (grabbable(100) && isHC()) return 'sp5';   // 반지 교환: 가까이서 반원 +손
+    if (isDP()) return 'sp3';   // 매, 맹세합니다 (누르고 있기)
+    if (isHC()) return 'sp1';   // 부케 토스
     if (rkNext(p) && match([2, 1, 4], 30)) return rkNext(p);   // 3단 돌진 2·3단
     // 2026-12-21 사용자: 백태영 이, 이마 보지 마!(→↘↓↙←+손) 없앰
     if (match([2, 1, 4], 30)) return 'rk1';   // 3단 돌진: ↓↙←+손
@@ -2326,8 +2345,8 @@ function decideJH(p, o) {
       if (p.maxT > 0) return 'chakhan';
       if (grabbable(120)) return 'sahyeong'; say('사형 집행: 상대에게 붙어서 (맞거나 막는 중이 아닐 때) 쓰세요'); return null;
     }
-    if (grabbable(100) && match(HCF, HCW)) return p.psycho ? 'sp1x' : 'sp1';   // 꺾기: 가까이서 반원 +손
-    if (match([6, 2, 3], 42)) return 'sp5';   // 머리 들이받기 (대공)
+    if (grabbable(100) && isHC()) return p.psycho ? 'sp1x' : 'sp1';   // 꺾기: 가까이서 반원 +손
+    if (isDP()) return 'sp5';   // 머리 들이받기 (대공)
     if (rkNext(p) && match([2, 1, 4], 30)) return rkNext(p);   // 3단 돌진 2·3단
     // 2026-12-21 사용자: 윤종희 받아치기(너 지금 나 피격 했냐?, →↘↓↙←+손) 없앰
     if (match([2, 1, 4], 30)) return 'rk1';   // 3단 돌진: ↓↙←+손
@@ -2345,9 +2364,9 @@ function decideJN(p, o) {
   const grabbable = r => Math.abs(o.x - p.x) < r && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'tuyakMax' : 'tuyak';   // 정기 투약 / MAX 과다 투약 (2026-12-21 사용자)
-    if (match(HCF, HCW)) return 'sp2';   // 3연발 주사 (위·가운데·아래): ←↙↓↘→ +손 (2026-12-20 사용자: 발에서 손으로 옮기고 1발짜리 펜 주사는 뺌). ↓↘→보다 먼저 검사 (반원 안에 ↓↘→가 들어 있음)
+    if (isHC()) return 'sp2';   // 3연발 주사 (위·가운데·아래): ←↙↓↘→ +손 (2026-12-20 사용자: 발에서 손으로 옮기고 1발짜리 펜 주사는 뺌). ↓↘→보다 먼저 검사 (반원 안에 ↓↘→가 들어 있음)
     if (hist[hist.length - 1].d === 6 && match(QCF, QCW)) return 'sp5';   // 마지막에 → 를 누르고 있으면 긴 팔 견제 (앞으로 걷다 ↓↘→ 해도 대공이 안 나가게)
-    if (match([6, 2, 3], 42)) return 'sp4';   // 혈당 스파이크 (대공): ↘ 에서 끝내면
+    if (isDP()) return 'sp4';   // 혈당 스파이크 (대공): ↘ 에서 끝내면
     if (match(QCF, QCW)) return 'sp5';   // 긴 팔 견제: ↓↘→ +손 (2026-12-21 사용자: ↓↘→↓↘→ 에서 바꿈)
   } else {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'deokbunMax' : 'deokbun';   // 전부 내 덕분이야: →↓↙←↙↓↘→ +발 / MAX판 (2026-12-21 사용자: 손에서 발로). 반원+발(가스라이팅)보다 먼저 검사
@@ -2368,7 +2387,7 @@ function decideSH(p, o) {
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'moneyrainMax' : 'moneyrain';   // 머니 레인 / MAX 머니 레인 (2026-12-21 사용자)
     if (match(QCF2, QC2W)) return 'sp3';   // 아빠 찬스: ↓↘→↓↘→ +A 가까이 / +D 멀리 (2026-12-20 사용자)
-    if (match(HCF, HCW)) return b === 'z' ? 'gold' : 'card';   // ←↙↓↘→ : A = 금괴, D = 블랙카드 (2026-12-20 사용자: 다른 캐릭터처럼 반원으로)
+    if (halfRaw()) return b === 'z' ? 'gold' : 'card';   // ←↙↓↘→ : A = 금괴, D = 블랙카드 (2026-12-20 사용자: 다른 캐릭터처럼 반원으로)
     if (match(HCB, HCW)) return 'sp2';   // 명품 쇼핑백
   } else {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'chairmanMax' : 'chairman';   // 회장님 등장: →↓↙←↙↓↘→ +발 / MAX판 (2026-12-21 사용자). 반원 두 번보다 먼저 검사
@@ -2386,8 +2405,8 @@ function decideHSB(p, o) {
   const { b, punch, d } = k, near = nearOf(p, o, 72);
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'hunting' : 'yeoja';   // 여자 찾기 대작전! / MAX 헌팅 대실패
-    if (match([6, 2, 3], 42)) return 'sp4';   // 건배! (대공)
-    if (match(HCF, HCW)) return 'sp1';   // 원샷 굴리기
+    if (isDP()) return 'sp4';   // 건배! (대공)
+    if (isHC()) return 'sp1';   // 원샷 굴리기
     if (match(HCB, HCW)) return 'sp2';   // 뉴페 불러봐~
     if (b === 'z' && d === 6) return 'slap';  // 취권 팔꿈치 (중단)
   } else {
@@ -2429,8 +2448,8 @@ function decideHJ(p, o) {
     // 짤짤이 있냐? (커맨드 잡기): 박현우 잡기처럼 거리 100, 상대가 땅에서 공격 중이어도 잡힘 (사용자: '짤짤이 안 나감' -> 72는 ←에서 뒤로 걸어 물러나 실제 약 60)
     const grabbable = Math.abs(o.x - p.x) < 100 && !o.air && !(o.y > 0) && !NOGRAB.includes(o.move) && !inHitstun(o);
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 ? 'jaemMax' : 'jaem';   // 재떨이 폭격
-    if (grabbable && (match(HCF, HCW) || (chainOn(p, 'sp4') && match([6, 2, 4], 50)))) return 'sp4';   // 짤짤이 있냐?: 가까이서 반원 +손
-    if (match(HCF, HCW)) return 'sp1';
+    if (grabbable && (halfRaw() || (chainOn(p, 'sp4') && match([6, 2, 4], 50)))) return 'sp4';   // 짤짤이 있냐?: 가까이서 반원 +손
+    if (halfRaw()) return 'sp1';
     if (match(HCB, HCW)) return 'sp2';
     if (b === 'z' && d === 6) return 'slap';   // 슬리퍼 싸대기 (중단)
   } else {
@@ -2447,8 +2466,8 @@ function decidePyo(p, o) {
   const near = Math.abs(o.x - p.x) < 66 && (actionable(o) || o.move === 'block' || o.move === 'hit');
   if (punch) {
     if (p.pstock >= 1 && match(SUPER, SUPW)) return p.maxT > 0 && MOVES.mstorm ? 'mstorm' : 'storm';
-    if (match([6, 2, 3], 42)) return 'ladder';
-    if (match(HCF, HCW)) return 'hair';
+    if (isDP()) return 'ladder';
+    if (isHC()) return 'hair';
     if (match([2, 5, 2], 30)) return 'siren';
     if (b === 'c') { const th = throwTry(p, o, b, d, 'throwA'); if (th) return th; }
     if (b === 'z' && d === 6) return 'overhead';
@@ -4380,7 +4399,7 @@ function drawSelect() {
   for (const pr of projs) {
     const im = FX[pr.k + '_' + ((pr.from || 1) + Math.floor(pr.t / pr.per) % pr.n)]; if (!im) continue;
     if (pr.pend) { ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pr.bx, 0); ctx.lineTo(Math.round(pr.x), GROUND + pr.y - im.height / 2 + 4); ctx.stroke(); }
-    ctx.save(); ctx.translate(Math.round(pr.x), GROUND + pr.y); if (pr.facing < 0) ctx.scale(-1, 1); if (pr.sc) ctx.scale(pr.sc, pr.sc);
+    ctx.save(); ctx.translate(Math.round(pr.x), GROUND + pr.y + (pr.dy || 0)); if (pr.glow) ctx.filter = 'brightness(1.12) drop-shadow(0 0 1px #3a1c00) drop-shadow(0 0 3px ' + pr.glow + ')'; if (pr.facing < 0) ctx.scale(-1, 1); if (pr.sc) ctx.scale(pr.sc, pr.sc);
     ctx.drawImage(im, Math.round(im.width * (pr.ox != null ? pr.ox : -0.5)), -im.height / 2); ctx.restore();
     if (pr.txt) { ctx.save(); ctx.fillStyle = '#7a1020'; ctx.font = 'bold 9px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pr.txt, Math.round(pr.x), GROUND + pr.y - 4 * (pr.sc || 1)); ctx.restore(); }
   }
