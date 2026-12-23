@@ -623,7 +623,7 @@ const MOVES_HMH = Object.assign(pickMoves(), {
   // 윈윈 악수: 가까이서 ←↙↓↘→ ×2+손. 악수로 끌어당겨 계약서로 뺨을 때림. 맞히면 한민희 파워 게이지만 크게 오름 (윈윈이 아님)
   sp4: { grab: true, f: [F('sp4_1', 4, { carry: [38, 0, 'guardhit_3'] }), F('sp4_2', 8, { carry: [34, 0, 'guardhit_3'], grab: 2 }), F('sp4_3', 6, { dx: -2, carry: [28, 0, 'guardhit_4'] }),
         F('sp4_4', 6, { carry: [28, 0, 'guardhit_3'] }), F('sp4_5', 6, { carry: [28, 0, 'guardhit_3'] }),
-        F('sp4_6', 8, { carry: [34, 0, 'hitreact_3'], grab: 9, release: true, quake: 1, gaugeUp: 30 }), F('sp4_7', 10), F('sp4_8', 10)] },
+        F('sp4_6', 8, { carry: [34, 0, 'hitreact_3'], grab: 9, release: true, quake: 1, gaugeUp: 20 }), F('sp4_7', 10), F('sp4_8', 10)] },
   // 서류철 내려치기: →+A. 중단(서서 막아야 함). 맞으면 바로 현금 살포로 이어 넣기
   slap: { f: [F('slap_1', 4), F('slap_2', 6), F('slap_3', 6), F('slap_4', 6, { dx: 2, hit: { r: 74, d: 5, st: 20, oh: true, push: 1 } }), F('slap_5', 7, { dx: 1, hit: { r: 74, d: 6, st: 22, oh: true, push: 4 } }), F('slap_6', 8)] },   // 2타 (2026-12-21)
   // 가까이 강손 = 서류 가방 휘두르기, 가까이 강발 = 배 튕기기
@@ -1959,6 +1959,10 @@ const isHC = () => !(motionFrom() === 'f' && match([6, 2, 3], 42)) && halfRaw();
 // ---------- 판정 ----------
 const STOCK_MAX = 4;   // 2026-12-21 사용자: 3 -> 4
 // 파워 게이지: 100이 차면 스톡 1개 (최대 STOCK_MAX개). 초필·MAX 발동·가드 캔슬에 스톡 1개씩 씀
+// 기 차는 속도 (2026-12-23 사용자: 너무 빠름 -> 절반쯤). 초필로 때리면 때린 쪽은 안 차고 맞은 쪽은 절반만 (쓴 기의 절반이 돌아오던 것)
+const GAUGE_RATE = 0.65;
+let supProjHit = false;   // 지금 맞히는 것이 초필 장풍인지 (쏜 사람 동작이 이미 끝났어도 초필로 침)
+const gaugeSup = p => supProjHit || !!(MV(p)[p.move] && MV(p)[p.move].sup);
 function addGauge(p, v) {
   if (p.pstock >= STOCK_MAX) { p.gauge = 0; return; }
   p.gauge += v;
@@ -2015,7 +2019,7 @@ const isPractice = () => !NET.on && gameMode === 'practice';
 function damage(att, def, d) {
   def.hp = Math.max(0, def.hp - dealt(att, d));
   if (isPractice() && def === p2) { def.hp = Math.max(1, def.hp); def.lastHitF = frameN; }
-  addGauge(att, d * 2.2); addGauge(def, d * 1.2);
+  { const sp = gaugeSup(att); if (!sp) addGauge(att, d * 2.2 * GAUGE_RATE); addGauge(def, d * 1.2 * GAUGE_RATE * (sp ? 0.5 : 1)); }
   if (def.hp <= 0 && rState === 'fight') {
     setMove(def, 'ko'); koTimer = 240; rState = 'ko'; rT = 0; rWinner = att === p1 ? 0 : 1; wins[rWinner]++;
     hitstop = Math.max(hitstop, 24); say('K.O.!');
@@ -2083,6 +2087,10 @@ function pushBack(att, def, h, dir, blocked, counter) {
   if (left > 0.5 && !att.air && att.move !== 'jump') { att.x -= dir * left; clampX(att); }
 }
 function resolve(att, def, h, fromX) {
+  supProjHit = !!(h.proj && h.sup);
+  try { return resolve0(att, def, h, fromX); } finally { supProjHit = false; }
+}
+function resolve0(att, def, h, fromX) {
   dmgProj = !!h.proj;
   try { return resolve0(att, def, h, fromX); } finally { dmgProj = false; }
 }
@@ -2115,7 +2123,7 @@ function resolve0(att, def, h, fromX) {
     pushBack(att, def, h, dir, true);
     { const fe = feelOf(att, h, false); def.vibA = FEEL.vibBlk; impact(def.x - dir * 16, GROUND - 78, Math.max(5, fe.stop - 1), 0, 'block'); } sfx('block');
     if (MV(att)[att.move] && MV(att)[att.move].normal) { att.canCancel = true; att.blkC = true; }   // 막혀도 필살기로는 캔슬 가능 (약공격끼리 잇기는 안 됨)
-    addGauge(att, 2);
+    if (!gaugeSup(att)) addGauge(att, 2 * GAUGE_RATE);
     // 막아도 깎이는 데미지 (KOF식, 2026-12-20): 필살기·장풍 1/4, 초필살기 1/3. 기본기·날리기·가드 반격·점프 공격은 안 깎임. 깎여서 K.O.도 됨
     const amv = MV(att)[att.move], isSup = h.proj ? !!h.sup : !!(amv && amv.sup);
     const chipOK = h.proj || (amv && !amv.normal && !['gcounter', 'jump', 'land', 'throwA', 'throwB', 'overhead', 'slide'].includes(att.move));
@@ -3055,7 +3063,7 @@ function startMove(p, o, m) {
   setMove(p, m);
   if (MV(p)[m].sup) sfx('superflash');
   sfx(MV(p)[m].sup ? 'super' : MV(p)[m].normal ? (LIGHTS.includes(m) ? 'whoosh' : 'whooshH') : 'special');
-  if (!MV(p)[m].normal && !MV(p)[m].sup) addGauge(p, 6);   // 필살기를 쓰면 게이지가 조금 참
+  if (!MV(p)[m].normal && !MV(p)[m].sup) addGauge(p, 6 * GAUGE_RATE);   // 필살기를 쓰면 게이지가 조금 참
   lastMove = p.ch.names[m] || m;
   if (!['lp', 'hp', 'lk', 'hk', 'clp', 'clk', 'chp', 'chk'].includes(m)) sayMove(p, lastMove);
 }
@@ -3181,7 +3189,7 @@ function guardCrush(att, def, h, dir) {
   impact(def.x - dir * 16, GROUND - 78, 10, 8, 'hitL'); sfx('hitL'); sfx('counter');
   counterShow = { t: 60, side: att === p1 ? 0 : 1, txt: 'GUARD CRUSH!!' }; ctrFlash = 4;
   if (MV(att)[att.move] && MV(att)[att.move].normal) att.canCancel = true;
-  addGauge(att, 4);
+  addGauge(att, 4 * GAUGE_RATE);
 }
 // ===== CPU (2026-12-20): 사람처럼 '키 입력'을 만들어 넣음 -> 커맨드·규칙을 사람과 똑같이 씀 =====
 // 레벨 1~5: 반응 속도, 막기·대공 확률, 초필 쓰는 횟수가 달라짐
