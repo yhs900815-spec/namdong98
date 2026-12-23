@@ -2123,7 +2123,7 @@ const SUP_MEASURED = {
   pyo: { storm: 16.58, r119: 16.84, mstorm: 20.66, m119: 19.21 },
   hyunwoo: { jeonyeok: 28.75, daegi: 24.0, hokhan: 19.17, daegiMax: 37.0 },
   hyukjun: { jipda: 18.02, jaem: 19.22, silso: 19.2, jaemMax: 27.67 },
-  hanminhee: { semina: 20.34, ddeok: 15.51, sangjang: 25.76, meoktwi: 19.08 },
+  hanminhee: { semina: 20.34, ddeok: 15.51, sangjang: 25.76, meoktwi: 14.41 },
   hongsaebyeol: { cha2: 16.46, yeoja: 14.6, hunting: 21.59, film: 18.58 },
   kimjunhwan: { jeogeum: 8.12, dureum: 12.28, hanpun: 12.48, dureumMax: 13.21 },
   jinwoo: { rank: 14.37, gunggak: 8.74, allkill: 19.71, gunggakMax: 12.62 },
@@ -2224,13 +2224,9 @@ function pushBack(att, def, h, dir, blocked, counter) {
   const left = push - Math.abs(def.x - before);
   if (left > 0.5 && !att.air && att.move !== 'jump') { att.x -= dir * left; clampX(att); }
 }
-function resolve(att, def, h, fromX) {
-  supProjHit = !!(h.proj && h.sup);
-  try { return resolve0(att, def, h, fromX); } finally { supProjHit = false; }
-}
-function resolve0(att, def, h, fromX) {
-  dmgProj = !!h.proj;
-  try { return resolve0(att, def, h, fromX); } finally { dmgProj = false; }
+function resolve(att, def, h, fromX) {   // 2026-12-23: 여기 함수가 둘로 갈라져 장풍 배율이 두 번 곱해지던 오류 고침
+  supProjHit = !!(h.proj && h.sup); dmgProj = !!h.proj;
+  try { return resolve0(att, def, h, fromX); } finally { supProjHit = false; dmgProj = false; }
 }
 function resolve0(att, def, h, fromX) {
   if (def.move === 'ko' || (def.move === 'knock' && !jugOK(att, def) && !fuOK(att, def)) || def.move === 'carried' || def.move === 'getup') return;
@@ -3936,6 +3932,8 @@ function update() {
   for (const q of [p1, p2]) if (q.sayB && q.sayB.n > 0) q.sayB.n--;
   for (const q of [p1, p2]) if (q.tauntT > 0) { q.tauntT--; if (q.move !== 'taunt' && q.tauntT > 40) q.tauntT = 40; }   // 도발 중 맞으면 말풍선이 빨리 사라짐
   for (const f of fxs) f.t++;
+  // 잡던 사람이 (남은 장풍 등에) 맞으면 잡힌 쪽을 바로 풀어 줌 (2026-12-23: 최대 1.7초 굳어 있던 오류)
+  for (const [q, o] of [[p1, p2], [p2, p1]]) if ((q.move === 'carried' || q.move === 'held') && ['hit', 'chit', 'knock', 'getup', 'ko'].includes(o.move)) { if (q.carry && q.carry.by === o) { q.x = o.x + o.facing * q.carry.dx; clampX(q); } q.carry = null; setMove(q, q.hp > 0 ? 'idle' : 'ko'); }
   coinStep(); cageStep(p1); cageStep(p2); courtStep(p1); courtStep(p2); showStep(p1); showStep(p2);
   fxs = fxs.filter(f => f.t < f.n * f.per);
   if (redFlash > 0) redFlash--;
